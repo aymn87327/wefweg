@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>مركز المرتكزات - إضافة ناخب/مراقب + بحث مرتكز (Centres/Coordinators)</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root { --primary:#2c3e50; --secondary:#3498db; --success:#27ae60; --dark:#34495e; }
+    *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
+    body{margin:0;background:linear-gradient(135deg,#f5f7fa 0%,#c3cfe2 100%);color:#333}
+    .container{width:96%;max-width:1100px;margin:auto;padding:20px}
+
+    header{position:sticky;top:0;background:linear-gradient(to right,var(--primary),var(--dark));color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.1);z-index:10000}
+    nav{display:flex;justify-content:space-between;align-items:center;padding:12px 0;gap:8px;flex-wrap:wrap}
+    .logo{display:flex;align-items:center;font-size:22px;font-weight:bold}
+    .logo i{margin-left:8px;color:var(--secondary)}
+    .nav-links{display:flex;list-style:none;gap:8px;position:relative;z-index:10001;flex-wrap:wrap}
+    .nav-links a,.nav-links button{color:#fff;text-decoration:none;padding:8px 12px;border-radius:6px;display:flex;align-items:center;background:transparent;border:0;cursor:pointer;font-weight:600;pointer-events:auto}
+    .nav-links a:hover,.nav-links button:hover{background:var(--secondary)}
+
+    .hero{display:grid;grid-template-columns:120px 1fr auto;gap:14px;align-items:center;background:linear-gradient(135deg,#ffffff 0%,#f7fbff 100%);border:1px solid #e8f0fb;border-radius:16px;padding:14px;box-shadow:0 10px 25px rgba(0,0,0,.06); margin-top:10px}
+    .hero img{width:120px;height:120px;border-radius:12px;object-fit:cover;border:3px solid var(--secondary)}
+    @media(max-width:820px){.hero{grid-template-columns:1fr}.hero img{margin:auto}}
+
+    .btn{display:inline-flex;align-items:center;gap:8px;border:none;border-radius:10px;padding:12px 16px;cursor:pointer;font-weight:600}
+    .btn-primary{background:linear-gradient(to right,var(--secondary),#2e86de);color:#fff}
+    .btn-success{background:linear-gradient(to right,var(--success),#31c774);color:#fff}
+    #open-center-lock,#open-center-lock-2,#open-center-lock-fab{position:relative;z-index:10002;pointer-events:auto}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:20px}
+    .card{background:#fff;border-radius:14px;box-shadow:0 8px 20px rgba(0,0,0,.06);padding:16px;border-left:5px solid var(--secondary)}
+    .card h3{margin:0 0 10px;color:var(--dark)}
+    .form-group{margin-bottom:10px}
+    .form-group label{display:block;margin-bottom:6px;font-weight:600}
+    .form-control{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px}
+    .alert{margin:12px 0;padding:10px 12px;border-radius:10px;display:none}
+    .alert-success{display:flex;background:#d4edda;color:#155724;border:1px solid #c3e6cb}
+    .table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #eee;border-radius:10px;overflow:hidden}
+    .table th,.table td{padding:10px;border-bottom:1px solid #f0f0f0;text-align:right}
+    .table thead th{background:#f7fbff;color:#2c3e50}
+    .muted{color:#666;font-size:12px}
+    .nowrap{white-space:nowrap}
+
+    .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20000;align-items:center;justify-content:center}
+    .modal.active{display:flex}
+    .modal-card{background:#fff;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.2);width:92%;max-width:720px;padding:18px}
+    .modal-actions{display:flex;gap:8px;margin-top:12px}
+    .btn-cancel{background:#e0e0e0;color:#333}
+    .req::after{content:" *"; color:#e74c3c; font-weight:700}
+    .hint{font-size:12px;color:#666;margin-top:4px}
+
+    .fab{position:fixed; left:16px; bottom:16px; z-index:20001;border-radius:999px; box-shadow:0 8px 18px rgba(0,0,0,.2);}
+    .pill{display:inline-block;padding:4px 8px;border-radius:999px;background:#eef5ff;color:#2c3e50;font-size:12px}
+    .okline{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="container">
+      <div class="logo"><i class="fas fa-users"></i> مركز المرتكزات</div>
+      <ul class="nav-links">
+        <li><a href="coordinators_center_min_admin.html"><i class="fas fa-users"></i>&nbsp;المرتكزات</a></li>
+        <li><button id="open-center-lock" type="button" aria-label="دخول المرتكز"><i class="fas fa-magnifying-glass"></i>&nbsp;بحث عن مرتكز</button></li>
+      </ul>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div class="hero">
+      <img src="assets/candidate.jpg" alt="صورة المرشحة">
+      <div>
+        <h2 style="margin:0 0 6px;color:var(--primary)">المرشحة رند صادق الربيعي</h2>
+        <p style="margin:0;color:#34495e">يدٌ تمتد احترامًا… وقلبٌ يفي عهدًا قرارك اليوم… سراج دربي غدًا</p>
+      </div>
+      <button id="open-center-lock-2" class="btn btn-primary" type="button"><i class="fas fa-magnifying-glass"></i> فتح البحث عن مرتكز</button>
+    </div>
+
+    <div id="ok" class="alert alert-success">
+      <i class="fas fa-check-circle" style="margin-left:8px"></i><span>تم</span>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3><i class="fas fa-user-plus"></i> إضافة ناخب</h3>
+        <div class="form-group"><label class="req">الاسم</label><input id="v-name" class="form-control" placeholder="الاسم الكامل"></div>
+        <div class="form-group"><label>رقم بطاقة الناخب</label><input id="v-id" class="form-control" placeholder="مثال: 1234567890"></div>
+        <div class="form-group"><label>المنطقة</label><input id="v-region" class="form-control" placeholder="المحافظة - القضاء"></div>
+        <div class="form-group"><label>رقم الهاتف</label><input id="v-phone" class="form-control" placeholder="07XXXXXXXXX"></div>
+        <div class="form-group"><label>مركز الاقتراع</label><input id="v-center" class="form-control" placeholder="اسم/رقم المركز"></div>
+        <div class="form-group"><label>رقم/اسم المحطة</label><input id="v-station" class="form-control" placeholder="مثال: محطة 3 أو 3102"></div>
+        <div class="form-group">
+          <label class="req">المعرّف (من جلب الناخب)</label>
+          <input id="v-ref" class="form-control" placeholder="كود المعرّف (إلزامي)">
+        </div>
+        <div class="form-group">
+          <label>صورة بطاقة الناخب (اختياري)</label>
+          <input id="v-idcard" type="file" class="form-control" accept="image/*">
+          <div class="hint">يُنصح بصورة مضغوطة (JPEG) لتقليل الحجم.</div>
+        </div>
+        <button id="v-add" class="btn btn-success"><i class="fas fa-check"></i> إضافة</button>
+      </div>
+
+      <div class="card">
+        <h3><i class="fas fa-eye"></i> إضافة مراقب</h3>
+        <div class="form-group"><label class="req">الاسم</label><input id="o-name" class="form-control" placeholder="الاسم الكامل"></div>
+        <div class="form-group"><label>رقم الهاتف</label><input id="o-phone" class="form-control" placeholder="07XXXXXXXXX"></div>
+        <div class="form-group"><label>المنطقة</label><input id="o-region" class="form-control" placeholder="المحافظة - القضاء"></div>
+        <div class="form-group"><label>مركز الاقتراع</label><input id="o-center" class="form-control" placeholder="اسم/رقم المركز"></div>
+        <div class="form-group">
+          <label>رقم البطاقة</label>
+          <input id="o-card" class="form-control" placeholder="رقم بطاقة الناخب">
+          <div class="hint">تلميح: اكتب <b>رقم بطاقة الناخب</b> بدون فواصل أو مسافات.</div>
+        </div>
+        <div class="form-group">
+          <label class="req">المعرّف (من جلب المراقب)</label>
+          <input id="o-ref" class="form-control" placeholder="كود المعرّف (إلزامي)">
+        </div>
+        <button id="o-add" class="btn btn-success"><i class="fas fa-check"></i> إضافة</button>
+      </div>
+    </div>
+
+    <!-- بطاقة "روابط فورمة كل مرتكز" مخفية بالكامل -->
+    <div class="card" id="centers-card" style="margin-top:18px; display:none;" aria-hidden="true">
+      <h3><i class="fas fa-link"></i> روابط فورمة كل مرتكز</h3>
+      <p class="muted" style="margin:6px 0 10px">
+        يعرض كل المرتكزات من <code>centers</code> أو (عند عدم وجوده) من <code>coordinators</code>. الروابط تُسحب من <code>center_forms</code>.
+      </p>
+      <table class="table" id="tbl-centers">
+        <thead>
+          <tr>
+            <th>المرتكز</th>
+            <th>المسؤول</th>
+            <th>عدد المراقبين</th>
+            <th>رابط الفورمة</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <button id="open-center-lock-fab" class="btn btn-primary fab" type="button" title="بحث عن مرتكز">
+    <i class="fas fa-magnifying-glass"></i>
+  </button>
+
+  <!-- نافذة "دخول المرتكز" -->
+  <div class="modal" id="lock-modal">
+    <div class="modal-card">
+      <h3 style="margin-top:0"><i class="fas fa-lock"></i> دخول المرتكز</h3>
+
+      <div id="step-search">
+        <label class="muted">ابحث باسم المرتكز</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input id="lock-search" class="form-control" placeholder="اكتب جزءًا من الاسم" style="flex:1">
+          <button id="lock-refresh" class="btn"><i class="fa fa-rotate"></i> تحديث القائمة</button>
+        </div>
+        <div id="lock-results" class="muted" style="max-height:240px;overflow:auto;border:1px solid #eee;border-radius:10px;padding:8px;margin-top:8px">
+          <div class="muted">اكتب جزءًا من الاسم للبحث.</div>
+        </div>
+      </div>
+
+      <div id="step-pass" style="display:none;margin-top:10px">
+        <div class="muted" id="lock-chosen" style="margin-bottom:6px"></div>
+        <label class="muted">أدخل كلمة المرور/الرمز</label>
+        <input id="lock-pin" type="password" class="form-control" placeholder="مثال: 1234" />
+        <div class="modal-actions" style="margin-top:10px">
+          <button id="lock-verify" class="btn btn-success"><i class="fas fa-unlock"></i> فتح الفورمة</button>
+          <button id="lock-back" class="btn"><i class="fas fa-arrow-right"></i> رجوع</button>
+        </div>
+        <div id="lock-msg" class="muted" style="margin-top:6px"></div>
+
+        <div id="excel-actions" class="okline" style="display:none">
+          <span class="pill">Excel</span>
+          <a id="excel-link" class="btn btn-primary" target="_blank">
+            <i class="fa fa-up-right-from-square"></i> فتح ملف الإكسل
+          </a>
+          <button id="excel-copy" class="btn"><i class="fa fa-copy"></i> نسخ الرابط</button>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="lock-close" class="btn btn-cancel"><i class="fas fa-xmark"></i> إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supabase -->
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+    const SUPABASE_URL  = 'https://agtiiinpipnmabhygzfa.supabase.co'
+    const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFndGlpaW5waXBubWFiaHlnemZhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg4NTQ3NjgsImV4cCI6MjA3NDQzMDc2OH0.b58l8drbG-lPHv8tf-3RdAp8pqLs2-d11t9NLApn5bA'
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { persistSession:false } })
+
+    if (location.protocol === 'file:') {
+      alert('افتح الصفحة عبر خادم محلي (http/https). تشغيلها بـ file:// قد يسبب Failed to fetch.')
+    }
+
+    // ===== Helpers عامة =====
+    const $  = (s)=>document.querySelector(s);
+    const ok = (msg)=>{ const el=$('#ok'); el.style.display='flex'; el.lastElementChild.textContent=msg; setTimeout(()=>el.style.display='none',1800); };
+    const digitsOnly = s => String(s||'').replace(/\D/g,'');
+    const baghdadDayKey=(d)=>{ const off=180; const utc=new Date(d.getTime()+d.getTimezoneOffset()*60000); const b=new Date(utc.getTime()+off*60000); return `${b.getFullYear()}-${String(b.getMonth()+1).padStart(2,'0')}-${String(b.getDate()).padStart(2,'0')}`; };
+
+    // ===== (جديد) أدوات ضغط/رفع صورة بطاقة الناخب إلى Storage:idcards =====
+    async function compressImageFile(file, maxW = 1200, quality = 0.8) {
+      const dataUrl = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+      const img = await new Promise((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = rej;
+        i.src = dataUrl;
+      });
+      const scale = img.width > maxW ? maxW / img.width : 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', quality);
+    }
+    function dataURLtoBlob(dataurl) {
+      const arr = dataurl.split(','), mime = arr[0].match(/:(.*?);/)[1];
+      const bstr = atob(arr[1]); let n = bstr.length; const u8 = new Uint8Array(n);
+      while (n--) u8[n] = bstr.charCodeAt(n);
+      return new Blob([u8], { type: mime });
+    }
+    async function uploadIdCard(file, voterId){
+      const dataUrl = await compressImageFile(file, 1200, 0.8);
+      const blob = dataURLtoBlob(dataUrl);
+      const path = `voters/${voterId || 'tmp'}_${Date.now()}.jpg`;
+      const { error } = await supabase.storage.from('idcards').upload(path, blob, { contentType:'image/jpeg', upsert:true });
+      if(error) throw error;
+      const { data } = supabase.storage.from('idcards').getPublicUrl(path);
+      return data.publicUrl;
+    }
+
+    // ===== خرائط أعمدة الجداول السفلي/البحث =====
+    const pick = (obj, keys, fallback='')=>{
+      for(const k of keys){ if(Object.prototype.hasOwnProperty.call(obj,k) && String(obj[k]??'').trim()!=='') return obj[k]; }
+      return fallback;
+    };
+    const CMAP = {
+      id:   row => pick(row, ['id','center_id','centerId']),
+      name: row => pick(row, ['name','center_name','title','center']),
+      coordinator: row => pick(row, ['coordinator','owner','manager','responsible','name']),
+      watchers: row => Number(pick(row, ['watchers_count','observers_count','watchers','observers','count'], 0)) || 0,
+      createdAt: row => pick(row, ['created_at','createdAt','inserted_at','ts'])
+    };
+    const FMAP = {
+      centerId: row => pick(row, ['center_id','centerId']),
+      token:    row => pick(row, ['token','link_token','form_token']),
+      passHash: row => pick(row, ['pass_hash','password_hash','passHash','password']),
+      active:   row => (pick(row, ['active','enabled'], true) !== false),
+      createdAt:row => pick(row, ['created_at','createdAt','ts'])
+    };
+
+    const shaHex = (buf)=> Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+    async function sha256(text){ const enc=new TextEncoder().encode(text); const buf=await crypto.subtle.digest('SHA-256',enc); return shaHex(buf); }
+    const PEPPER = "centerPepper#2025!";
+
+    const centersBody = document.querySelector('#tbl-centers tbody');
+    const originBase = location.origin + location.pathname.replace(/[^\/]*$/, '');
+    const formUrlOf = (token)=> `${originBase}center_form.html?token=${encodeURIComponent(token)}`;
+
+    /* === إدراج/تحديث مع تجاهل الأعمدة غير الموجودة (كما في نسختك) === */
+    function extractMissingColumn(errMsg){
+      const m = (errMsg||'').match(/['"]([a-zA-Z0-9_]+)['"]\s+column|\bcolumn\s+"?([a-zA-Z0-9_]+)"?\s+does not exist/i);
+      return m ? (m[1] || m[2]) : null;
+    }
+    async function insertWithRetry(table, rec, label='Insertion failed'){
+      let payload = {...rec};
+      for(let tries=0; tries<4; tries++){
+        const { error } = await supabase.from(table).insert(payload);
+        if(!error) return { ok:true };
+        const col = extractMissingColumn(error.message||'');
+        if(col && (col in payload)){ delete payload[col]; continue; }
+        alert(`${label}: ${error.message}`); console.error(error);
+        return { ok:false, error };
+      }
+      return { ok:true };
+    }
+    async function updateWithRetry(table, id, patch, label='Update failed'){
+      let payload = {...patch};
+      for(let tries=0; tries<4; tries++){
+        const { error } = await supabase.from(table).update(payload).eq('id', id);
+        if(!error) return { ok:true };
+        const col = extractMissingColumn(error.message||'');
+        if(col && col in payload){ delete payload[col]; continue; }
+        alert(`${label}: ${error.message}`); console.error(error);
+        return { ok:false, error };
+      }
+      return { ok:true };
+    }
+
+    // ===== إرسال "إضافة ناخب" إلى جدول voters (محدّث لرفع صورة البطاقة إلى Storage) =====
+    document.getElementById('v-add')?.addEventListener('click', async ()=>{
+      try{
+        const name = ($('#v-name').value||'').trim();
+        const ref  = ($('#v-ref').value||'').trim();
+        if(!name || !ref){ alert('الاسم وكود المعرّف إلزاميان.'); return; }
+
+        const now = new Date();
+        const nowIso = now.toISOString();
+        const file = document.getElementById('v-idcard').files?.[0];
+
+        // خطوة 1: إدراج السجل بدون الصورة (لتفادي payload ضخم يسبب timeout)
+        const baseRec = {
+          name,
+          id_number: digitsOnly($('#v-id').value||''),
+          region: ($('#v-region').value||'').trim(),
+          phone: ($('#v-phone').value||'').trim(),
+          center: ($('#v-center').value||'').trim(),
+          station: ($('#v-station').value||'').trim(),
+          referrer_id: ref,
+          id_card_photo: null,
+          id_card_url: null,
+          ts: nowIso,
+          created_at_client: nowIso,
+          day_key: baghdadDayKey(now)
+        };
+
+        // نحاول إدراج مع إرجاع id مباشرة
+        let voterId = null;
+        let ins = await supabase.from('voters').insert(baseRec).select('id').single();
+        if(ins.error){
+          // fallback: إدراج مع تجاهل أعمدة غير موجودة
+          const res = await insertWithRetry('voters', baseRec, 'فشل حفظ الناخب');
+          if(!res.ok) return;
+          // نحاول إيجاد السجل المدخَل للتو عبر created_at_client + name
+          const probe = await supabase
+            .from('voters')
+            .select('id')
+            .eq('name', name)
+            .eq('created_at_client', nowIso)
+            .order('id', { ascending:false })
+            .limit(1)
+            .maybeSingle();
+          if(!probe.error && probe.data) voterId = probe.data.id;
+        }else{
+          voterId = ins.data.id;
+        }
+
+        // خطوة 2: إن كانت هناك صورة، نرفعها للـ Storage ثم نحدّث السجل بالرابط العام
+        if(file){
+          try{
+            const publicUrl = await uploadIdCard(file, voterId || 'tmp');
+            if(voterId){
+              await updateWithRetry('voters', voterId, { id_card_photo: publicUrl, id_card_url: publicUrl }, 'فشل حفظ رابط الصورة');
+            }else{
+              // في حال تعذر تحديد id بشكل أكيد، نحاول تحديث حسب (name + created_at_client)
+              await supabase.from('voters')
+                .update({ id_card_photo: publicUrl, id_card_url: publicUrl })
+                .eq('name', name)
+                .eq('created_at_client', nowIso);
+            }
+          }catch(e){
+            console.error(e);
+            alert('تم حفظ الناخب، لكن فشل رفع الصورة. يمكنك المحاولة لاحقًا.');
+          }
+        }
+
+        ok('تمت إضافة الناخب ✓');
+        ['v-name','v-id','v-region','v-phone','v-center','v-station','v-ref'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+        document.getElementById('v-idcard').value='';
+      }catch(e){
+        alert('حدث خطأ أثناء الإرسال.');
+        console.error(e);
+      }
+    });
+
+    // ===== إرسال "إضافة مراقب" إلى جدول observers =====
+    document.getElementById('o-add')?.addEventListener('click', async ()=>{
+      try{
+        const name = ($('#o-name').value||'').trim();
+        const ref  = ($('#o-ref').value||'').trim();
+        if(!name || !ref){ alert('الاسم وكود المعرّف إلزاميان.'); return; }
+
+        const rec = {
+          name,
+          phone: ($('#o-phone').value||'').trim(),
+          region: ($('#o-region').value||'').trim(),
+          center: ($('#o-center').value||'').trim(),
+          card: digitsOnly($('#o-card').value||''),
+          referrer_id: ref
+        };
+
+        const { error } = await supabase.from('observers').insert(rec);
+        if(error){ alert('فشل حفظ المراقب: '+error.message); return; }
+        ok('تمت إضافة المراقب ✓');
+        ['o-name','o-phone','o-region','o-center','o-card','o-ref'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+      }catch(e){
+        alert('حدث خطأ أثناء الإرسال.');
+        console.error(e);
+      }
+    });
+
+    /* ----- إبقاء منطق تحميل المرتكزات كما هو (سيعمل مع البحث)،
+       لكن البطاقة التي تحتوي الجدول مخفية في DOM ----- */
+
+    function renderCenterRow(center, formRec){
+      const id = CMAP.id(center);
+      const name = CMAP.name(center) || CMAP.coordinator(center) || '—';
+      const coordinator = CMAP.coordinator(center) || '—';
+      const watchersCount = CMAP.watchers(center) || 0;
+      const token = formRec?.token || null;
+      const url = token ? formUrlOf(token) : null;
+
+      const tr=document.createElement('tr');
+      tr.innerHTML=`
+        <td>${name}</td>
+        <td>${coordinator}</td>
+        <td>${watchersCount}</td>
+        <td>
+          ${
+            url
+            ? `
+              <a href="${url}" target="_blank" class="btn btn-primary" style="padding:6px 10px"><i class="fa fa-up-right-from-square"></i> فتح الفورمة</a>
+              <button class="btn" style="padding:6px 10px" data-copy="${url}"><i class="fa fa-copy"></i> نسخ</button>
+              <button class="btn" style="padding:6px 10px" data-change="${id}"><i class="fa fa-key"></i> تغيير الرمز</button>
+            `
+            : `—`
+          }
+        </td>`;
+      centersBody.appendChild(tr);
+
+      tr.querySelector('[data-copy]')?.addEventListener('click', e=>{
+        navigator.clipboard.writeText(e.currentTarget.getAttribute('data-copy')); ok('تم نسخ الرابط');
+      });
+
+      tr.querySelector('[data-change]')?.addEventListener('click', async ()=>{
+        const pass = prompt('أدخل كلمة مرور جديدة (اتركها فارغة لإلغاء الحماية):','');
+        const pass_hash = pass ? await sha256(pass + PEPPER) : null;
+        let q = supabase.from('center_forms').update({ pass_hash }).eq('center_id', id);
+        let { error } = await q;
+        if(error){ await supabase.from('center_forms').update({ pass_hash }).eq('centerId', id); }
+        ok('تم تحديث كلمة المرور ✓');
+      });
+    }
+
+    let centersCache = [];
+    let formsCache   = [];
+
+    async function fetchAllCenters(){
+      try{
+        const { data, error } = await supabase.from('centers').select('*');
+        if(error) throw error;
+        if(data && data.length) return data;
+      }catch(e){}
+
+      const { data: coor, error: err2 } = await supabase.from('coordinators').select('*');
+      if(err2) throw new Error(err2.message);
+      return (coor||[]).map(c=>({
+        id: c.id,
+        name: c.name,
+        coordinator: c.name,
+        observers_count: c.observers_count ?? 0,
+        created_at: c.created_at,
+        _from: 'coordinators'
+      }));
+    }
+    async function fetchAllForms(){ const { data, error } = await supabase.from('center_forms').select('*'); if(error) throw new Error(error.message); return (data||[]); }
+
+    async function loadCenters(){
+      // حتى وإن كانت البطاقة مخفية، نبقي التحميل كما هو لدعم البحث
+      centersBody.innerHTML='';
+      try{
+        const [centers, forms] = await Promise.all([fetchAllCenters(), fetchAllForms()]);
+        centersCache = [...centers];
+        formsCache   = [...forms];
+
+        const map = new Map();
+        forms.filter(r => FMAP.active(r))
+             .sort((a,b)=> (new Date(FMAP.createdAt(b)||0)) - (new Date(FMAP.createdAt(a)||0)))
+             .forEach(f=>{
+               const cid = FMAP.centerId(f);
+               if(cid!=null && !map.has(cid)) map.set(cid, { token:FMAP.token(f), pass_hash:FMAP.passHash(f) });
+             });
+        centers.sort((a,b)=> String(CMAP.name(a)||CMAP.coordinator(a)||'').localeCompare(String(CMAP.name(b)||CMAP.coordinator(b)||''), 'ar'))
+               .forEach(c=> renderCenterRow(c, map.get(CMAP.id(c)) || null));
+      }catch(e){
+        console.warn('تعذّر تحميل المرتكزات: ', e);
+      }
+    }
+    await loadCenters();
+
+    supabase.channel('realtime-centers')
+      .on('postgres_changes',{event:'*',schema:'public',table:'centers'}, async ()=>{ await loadCenters(); })
+      .subscribe();
+    supabase.channel('realtime-coordinators')
+      .on('postgres_changes',{event:'*',schema:'public',table:'coordinators'}, async ()=>{ await loadCenters(); })
+      .subscribe();
+    supabase.channel('realtime-center-forms')
+      .on('postgres_changes',{event:'*',schema:'public',table:'center_forms'}, async ()=>{ await loadCenters(); })
+      .subscribe();
+
+    const openLock  = document.getElementById('open-center-lock');
+    const openLock2 = document.getElementById('open-center-lock-2');
+    const openLockFab = document.getElementById('open-center-lock-fab');
+    const lockModal = document.getElementById('lock-modal');
+    const lockClose = document.getElementById('lock-close');
+    const searchIn  = document.getElementById('lock-search');
+    const resultsEl = document.getElementById('lock-results');
+    const stepSearch= document.getElementById('step-search');
+    const stepPass  = document.getElementById('step-pass');
+    const chosenLbl = document.getElementById('lock-chosen');
+    const pinInput  = document.getElementById('lock-pin');
+    const lockVerify= document.getElementById('lock-verify');
+    const lockBack  = document.getElementById('lock-back');
+    const lockMsg   = document.getElementById('lock-msg');
+    const lockRefresh = document.getElementById('lock-refresh');
+
+    const excelBox  = document.getElementById('excel-actions');
+    const excelLink = document.getElementById('excel-link');
+    const excelCopy = document.getElementById('excel-copy');
+
+    async function ensureCaches(force=false){
+      try{ if(force || !centersCache.length) centersCache = await fetchAllCenters(); }catch(e){ console.warn('centers load failed', e); }
+      try{ if(force || !formsCache.length)   formsCache   = await fetchAllForms();   }catch(e){ console.warn('forms load failed', e); }
+    }
+
+    function openSearchModal(){
+      lockModal.classList.add('active');
+      stepSearch.style.display=''; stepPass.style.display='none';
+      searchIn.value='';
+      resultsEl.innerHTML='<div class="muted">جارِ تجهيز البحث…</div>';
+      chosenLbl.textContent=''; lockMsg.textContent=''; pinInput.value='';
+      excelBox.style.display='none'; excelLink.removeAttribute('href');
+      setTimeout(()=>searchIn.focus(),50);
+    }
+
+    const openActions = async (e)=>{
+      e?.preventDefault?.(); e?.stopPropagation?.();
+      openSearchModal();
+      await ensureCaches(true);
+      resultsEl.innerHTML='<div class="muted">اكتب جزءًا من الاسم للبحث.</div>';
+    };
+    openLock?.addEventListener('click', openActions);
+    openLock2?.addEventListener('click', openActions);
+    openLockFab?.addEventListener('click', openActions);
+    lockRefresh?.addEventListener('click', async ()=>{
+      resultsEl.innerHTML='<div class="muted">جارِ التحديث…</div>';
+      await ensureCaches(true);
+      resultsEl.innerHTML='<div class="muted">تم التحديث. اكتب للبحث…</div>';
+      searchIn.focus();
+    });
+
+    window.addEventListener('keydown',(ev)=>{ if((ev.ctrlKey||ev.metaKey) && ev.key.toLowerCase()==='k'){ ev.preventDefault(); openActions(); }});
+    lockClose?.addEventListener('click', ()=> lockModal.classList.remove('active'));
+    lockModal?.addEventListener('click', (e)=>{ if(e.target===lockModal) lockModal.classList.remove('active'); });
+
+    function localSearchCenters(q){
+      q=(q||'').trim().toLowerCase();
+      if(!q) return [];
+      return centersCache.filter(row=>{
+        const n = String(CMAP.name(row)||'').toLowerCase();
+        const m = String(CMAP.coordinator(row)||'').toLowerCase();
+        return n.includes(q) || m.includes(q);
+      }).slice(0,60);
+    }
+
+    async function doSearch(q){
+      if(!centersCache.length) { await ensureCaches(true); }
+      const rows = localSearchCenters(q);
+      if(!rows.length){ resultsEl.innerHTML='<div class="muted">لا نتائج.</div>'; return; }
+      const frag=document.createDocumentFragment();
+      rows.forEach(row=>{
+        const item=document.createElement('div');
+        item.style.cssText='padding:8px;border-bottom:1px solid #eee;cursor:pointer;background:#fff';
+        const name = CMAP.name(row) || CMAP.coordinator(row) || '—';
+        const id   = CMAP.id(row) || '—';
+        item.innerHTML=`<b>${name}</b> <span class="muted">(${id})</span>`;
+        item.addEventListener('click', ()=>{
+          const idVal = CMAP.id(row);
+          const byId  = (formsCache||[]).filter(f => FMAP.active(f)).find(f => FMAP.centerId(f) == idVal);
+          const byName= byId || (formsCache||[]).filter(f => FMAP.active(f)).find(f => (String(pick(f, ['center_name','centerName','name'])||'').trim() === String(CMAP.name(row)||CMAP.coordinator(row)||'').trim()));
+          const chosen = byId || byName || null;
+          if(!chosen || !FMAP.token(chosen)){ 
+            const msg = document.createElement('div');
+            msg.className='muted';
+            msg.textContent='لا يوجد رابط لهذا المرتكز.';
+            resultsEl.prepend(msg);
+            return; 
+          }
+          const passHash = FMAP.passHash(chosen) || '';
+          (window).picked = { id:idVal, name:name, token: FMAP.token(chosen), pass_hash: passHash };
+          document.getElementById('lock-chosen').textContent=`تم اختيار: ${name}`;
+          document.getElementById('step-search').style.display='none'; 
+          document.getElementById('step-pass').style.display='';
+          document.getElementById('lock-msg').textContent=''; 
+          document.getElementById('lock-pin').value='';
+          document.getElementById('excel-actions').style.display='none'; 
+          document.getElementById('excel-link').removeAttribute('href');
+          setTimeout(()=>document.getElementById('lock-pin').focus(),50);
+        });
+        frag.appendChild(item);
+      });
+      resultsEl.innerHTML=''; resultsEl.appendChild(frag);
+    }
+    let lastQ=''; document.getElementById('lock-search')?.addEventListener('input', e=>{
+      const q=e.target.value;
+      if(q===lastQ) return;
+      lastQ=q;
+      clearTimeout(e.target._t);
+      e.target._t=setTimeout(()=>doSearch(q),200);
+    });
+
+    document.getElementById('lock-back')?.addEventListener('click', ()=>{ 
+      document.getElementById('step-pass').style.display='none'; 
+      document.getElementById('step-search').style.display=''; 
+      (window).picked=null; 
+      document.getElementById('lock-msg').textContent='';
+      document.getElementById('excel-actions').style.display='none'; 
+      document.getElementById('excel-link').removeAttribute('href');
+    });
+
+    document.getElementById('excel-copy')?.addEventListener('click', ()=>{
+      const href = excelLink.getAttribute('href') || '';
+      if(!href){ lockMsg.textContent='لا يوجد رابط لنسخه.'; return; }
+      navigator.clipboard.writeText(href);
+      lockMsg.textContent='تم نسخ رابط الإكسل ✓';
+    });
+
+    document.getElementById('lock-verify')?.addEventListener('click', async ()=>{
+      try{
+        const picked = (window).picked;
+        if(!picked){ lockMsg.textContent='اختر مرتكزًا أولًا.'; return; }
+        const pin=(document.getElementById('lock-pin').value||'').trim();
+        const needPass= !!picked.pass_hash;
+        if(needPass){
+          if(!pin){ lockMsg.textContent='أدخل كلمة المرور.'; return; }
+          const hash=await sha256(pin + PEPPER);
+          if(hash!==picked.pass_hash){ lockMsg.textContent='كلمة المرور غير صحيحة.'; return; }
+        }
+
+        lockMsg.textContent='جارِ جلب رابط الإكسل…';
+        let excelUrl = '';
+
+        let q = supabase.from('center_files').select('excel_url').eq('center_id', picked.id).limit(1).single();
+        let { data, error } = await q;
+        if(error || !data){
+          const alt = await supabase.from('center_files').select('excel_url').eq('centerId', picked.id).limit(1).maybeSingle();
+          if(!alt.error && alt.data) data = alt.data;
+        }
+        if(data && data.excel_url) excelUrl = data.excel_url;
+
+        if(!excelUrl){
+          lockMsg.textContent='لا يوجد رابط إكسل لهذا المرتكز. أضِفه في جدول center_files.';
+          excelBox.style.display='none'; excelLink.removeAttribute('href');
+          return;
+        }
+
+        excelLink.href = excelUrl;
+        excelBox.style.display='flex';
+        lockMsg.textContent='تم التحقق ✓ يمكنك فتح أو نسخ رابط الإكسل.';
+      }catch(e){ 
+        console.error('verify error', e); 
+        lockMsg.textContent='حدث خطأ أثناء التحقق.'; 
+      }
+    });
+
+    window.addEventListener('offline', ()=> { document.title='(غير متصل) مركز المرتكزات'; });
+    window.addEventListener('online',  ()=> { document.title='مركز المرتكزات'; });
+  </script>
+</body>
+</html>
+```

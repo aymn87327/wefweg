@@ -1,0 +1,15 @@
+<script>
+// إعداد مشروعك + اسم الحملة المشتركة
+window.FB = {
+  cfg: {
+    apiKey: "AIzaSyBsvWGeOBOLGNz6YbMrqZnSpmwqZ8HutzE",
+    authDomain: "al-amleat.firebaseapp.com",
+    projectId: "al-amleat",
+    storageBucket: "al-amleat.firebasestorage.app",
+    messagingSenderId: "890288687771",
+    appId: "1:890288687771:web:deea9182e2583d4437543e",
+    measurementId: "G-D641XXHZQY"
+  },
+  CAMPAIGN_ID: "default-campaign" // يمكن تغييره لاحقًا إن أردت تفريع حملات
+};
+</script>

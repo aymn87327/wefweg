@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>فورمة المرتكز</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+  <style>
+    body{font-family:system-ui,Segoe UI; background:#0f172a; color:#e2e8f0; margin:0;}
+    header{padding:16px 20px; background:#111827; border-bottom:1px solid #334155}
+    .wrap{max-width:1100px; margin:24px auto; padding:0 16px}
+    .card{background:#111827; border:1px solid #334155; border-radius:16px; padding:16px; margin-bottom:16px;}
+    .row{display:flex; gap:8px; flex-wrap:wrap}
+    input,button,select{border-radius:12px; border:1px solid #334155; background:#0b1220; color:#e2e8f0; padding:10px 12px; outline:none}
+    input:focus,select:focus{border-color:#60a5fa}
+    button{cursor:pointer; background:#1f2937}
+    button:hover{background:#0b1220}
+    table{width:100%; border-collapse:collapse; margin-top:12px}
+    th,td{border-bottom:1px solid #334155; padding:10px; font-size:14px}
+    th{color:#94a3b8; text-align:right}
+    .muted{color:#94a3b8; font-size:13px}
+    .ok{color:#bbf7d0}
+    .danger{color:#fecaca}
+  </style>
+</head>
+<body>
+  <header>
+    <div id="title">فورمة المرتكز</div>
+    <div class="muted">هذا الرابط خاص بمرتكز واحد فقط.</div>
+  </header>
+
+  <div class="wrap">
+
+    <div class="card" id="statusBox">
+      <div class="muted">التحقق من الرابط...</div>
+    </div>
+
+    <div class="card" id="statsCard" style="display:none">
+      <h3>إحصاءات المرتكز</h3>
+      <div class="row" style="margin-top:8px">
+        <div class="muted">اسم المرتكز: <b id="centerName">—</b></div>
+        <div class="muted">عدد الناخبين: <b id="votersCount">0</b></div>
+      </div>
+    </div>
+
+    <div class="card" id="formCard" style="display:none">
+      <h3>إضافة ناخب</h3>
+      <div class="row" style="margin-top:12px">
+        <input id="v_name" placeholder="الاسم الثلاثي">
+        <input id="v_card" placeholder="رقم بطاقة الناخب">
+        <input id="v_phone" placeholder="رقم الهاتف">
+        <input id="v_center" placeholder="رقم المركز/المحطة">
+        <input id="v_region" placeholder="المنطقة/العنوان">
+        <!-- إن رغبت لاحقًا نضيف رفع صورة بطاقة الناخب -->
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="btnAdd"><i class="fa fa-user-plus"></i> إضافة</button>
+      </div>
+      <div class="muted" id="addMsg"></div>
+    </div>
+
+    <div class="card" id="tableCard" style="display:none">
+      <h3>قائمة الناخبين</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>الاسم</th>
+            <th>البطاقة</th>
+            <th>الهاتف</th>
+            <th>المركز</th>
+            <th>المنطقة</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore-compat.js"></script>
+  <script>
+    // إعداداتك (كما لديك)
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "al-amleat",
+      storageBucket: "YOUR_BUCKET.appspot.com",
+      messagingSenderId: "XXXX",
+      appId: "XXXX"
+    };
+    const CAMPAIGN_ID = "default-campaign";
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db   = firebase.firestore();
+
+    // مساعدات DOM
+    const $ = (id)=>document.getElementById(id);
+    const q = (k)=>new URLSearchParams(location.search).get(k);
+    const tokenFromHash = ()=> (location.hash||'').replace(/^#/, '') || null;
+
+    // استخرج التوكن من ?token= أو من #token
+    let TOKEN = q('token') || tokenFromHash();
+    if(!TOKEN){ $('statusBox').innerHTML = '<div class="danger">رابط غير صالح: لا يوجد Token</div>'; }
+
+    // تسجيل مجهول
+    auth.signInAnonymously().catch(console.error);
+
+    let votersCol, unsubList=null;
+
+    async function init(){
+      if(!TOKEN) return;
+      const linkRef = db.collection('campaigns').doc(CAMPAIGN_ID)
+                        .collection('centerForms').doc(TOKEN);
+
+      const linkSnap = await linkRef.get();
+      if(!linkSnap.exists){
+        $('statusBox').innerHTML = '<div class="danger">الرابط غير موجود أو تم حذفه.</div>';
+        return;
+      }
+      const link = linkSnap.data();
+      if(!link.active){
+        $('statusBox').innerHTML = '<div class="danger">تم تعطيل هذا الرابط. تواصل مع الإدارة.</div>';
+        return;
+      }
+
+      // تهيئة الواجهة
+      $('statusBox').style.display='none';
+      $('statsCard').style.display='';
+      $('formCard').style.display='';
+      $('tableCard').style.display='';
+      $('centerName').textContent = link.centerName || '—';
+
+      votersCol = linkRef.collection('voters');
+
+      // عدّ مباشر عبر onSnapshot
+      unsubList = votersCol.orderBy('createdAt','desc').onSnapshot(snap=>{
+        $('votersCount').textContent = snap.size;
+        const tbody = $('rows'); tbody.innerHTML='';
+        snap.forEach(doc=>{
+          const d=doc.data();
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${d.name||''}</td>
+            <td>${d.card||''}</td>
+            <td>${d.phone||''}</td>
+            <td>${d.center||''}</td>
+            <td>${d.region||''}</td>
+            <td><button onclick="delVoter('${doc.id}')"><i class="fa fa-trash"></i></button></td>
+          `;
+          tbody.appendChild(tr);
+        });
+      });
+    }
+
+    // إضافة ناخب
+    $('btnAdd').addEventListener('click', async ()=>{
+      const name = $('v_name').value.trim();
+      const card = $('v_card').value.trim();
+      const phone= $('v_phone').value.trim();
+      const center=$('v_center').value.trim();
+      const region=$('v_region').value.trim();
+
+      if(!name || !card){ $('addMsg').textContent='الاسم ورقم البطاقة إجباريان.'; return; }
+
+      // منع تكرار رقم البطاقة داخل نفس المرتكز
+      const dup = await votersCol.where('card','==',card).limit(1).get();
+      if(!dup.empty){ $('addMsg').textContent='هذا رقم البطاقة مُسجّل مسبقًا.'; return; }
+
+      await votersCol.add({
+        name, card, phone, center, region,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      $('v_name').value=$('v_card').value=$('v_phone').value=$('v_center').value=$('v_region').value='';
+      $('addMsg').textContent='تمت الإضافة ✓';
+      setTimeout(()=>$('addMsg').textContent='', 2000);
+    });
+
+    // حذف ناخب
+    async function delVoter(id){
+      if(!confirm('حذف هذا السجل؟')) return;
+      await votersCol.doc(id).delete();
+    }
+    window.delVoter = delVoter;
+
+    // شبكة غير مستقرة
+    window.addEventListener('offline', ()=> {
+      $('title').textContent='فورمة المرتكز (غير متصل)';
+    });
+    window.addEventListener('online', ()=> {
+      $('title').textContent='فورمة المرتكز';
+    });
+
+    init();
+  </script>
+</body>
+</html>

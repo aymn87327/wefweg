@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>روابط فورم المرتكزات - إدارة</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+  <style>
+    body{font-family:system-ui,Segoe UI,Tahoma; background:#0f172a; color:#e2e8f0; margin:0;}
+    header{padding:16px 20px; background:#111827; border-bottom:1px solid #334155; display:flex; justify-content:space-between; align-items:center}
+    .wrap{max-width:1100px; margin:24px auto; padding:0 16px}
+    .card{background:#111827; border:1px solid #334155; border-radius:16px; padding:16px; margin-bottom:16px;}
+    input,button{border-radius:12px; border:1px solid #334155; background:#0b1220; color:#e2e8f0; padding:10px 12px; outline:none}
+    input:focus{border-color:#60a5fa}
+    button{cursor:pointer; background:#1f2937}
+    button:hover{background:#0b1220}
+    .grid{display:grid; gap:12px}
+    .g2{grid-template-columns:1fr 1fr}
+    .row{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+    .tag{padding:2px 8px; font-size:12px; background:#0b1220; border:1px solid #334155; border-radius:999px}
+    .link{display:flex; gap:8px; align-items:center; justify-content:space-between; padding:10px; border:1px dashed #334155; border-radius:12px}
+    .muted{color:#94a3b8; font-size:13px}
+    .danger{color:#fecaca}
+    .ok{color:#bbf7d0}
+  </style>
+</head>
+<body>
+  <header>
+    <div>لوحة إدارة روابط المرتكزات</div>
+    <div class="muted">CAMPAIGN_ID = <b>default-campaign</b></div>
+  </header>
+
+  <div class="wrap">
+
+    <div class="card">
+      <h3>إضافة مرتكز جديد وتوليد رابط خاص</h3>
+      <div class="grid g2" style="margin-top:12px">
+        <input id="centerName" placeholder="اسم المرتكز (إجباري)">
+        <input id="coordinator" placeholder="اسم المسؤول (اختياري)">
+      </div>
+      <div class="row" style="margin-top:12px; gap:12px">
+        <button id="btnCreate" disabled><i class="fa fa-magic"></i> توليد الرابط</button>
+        <button id="btnRetry" style="display:none"><i class="fa fa-rotate"></i> حاول من جديد</button>
+        <span id="msg" class="muted">يتم تفعيل الزر بعد تسجيل الدخول…</span>
+      </div>
+      <div id="envWarn" class="danger" style="margin-top:8px; display:none"></div>
+    </div>
+
+    <div class="card">
+      <h3>قائمة الروابط</h3>
+      <div id="list" class="muted">لا توجد روابط بعد.</div>
+    </div>
+
+  </div>
+
+  <!-- Firebase (Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore-compat.js"></script>
+  <script>
+    // ===== إعدادات مشروعك =====
+    const firebaseConfig = {
+      // ✅ استخدم إعدادات مشروعك الحقيقية هنا
+      apiKey: "AIzaSyBsvWGeOBOLGNz6YbMrqZnSpmwqZ8HutzE",
+      authDomain: "al-amleat.firebaseapp.com",
+      projectId: "al-amleat",
+      storageBucket: "al-amleat.firebasestorage.app",
+      messagingSenderId: "890288687771",
+      appId: "1:890288687771:web:deea9182e2583d4437543e"
+    };
+    const CAMPAIGN_ID = "default-campaign";
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db   = firebase.firestore();
+
+    // ===== أدوات =====
+    const byId = (id)=>document.getElementById(id);
+    const btn = byId('btnCreate');
+    const btnRetry = byId('btnRetry');
+    const msg = byId('msg');
+    const envWarn = byId('envWarn');
+
+    function tokenGen(){
+      try{
+        return [...crypto.getRandomValues(new Uint8Array(16))]
+          .map(b=>b.toString(16).padStart(2,'0')).join('');
+      }catch{
+        return (Date.now().toString(16)+Math.random().toString(16).slice(2)).padEnd(32,'0');
+      }
+    }
+    const originBase = location.origin + location.pathname.replace(/[^\/]*$/, '');
+    const formUrlOf = (token)=> `${originBase}center_form.html?token=${encodeURIComponent(token)}`;
+
+    // تحذير لو الصفحة من file://
+    if(location.protocol === 'file:'){
+      envWarn.style.display='block';
+      envWarn.textContent = 'تعمل من file:// — Firebase Auth لا يعمل من ملف محلي. افتح الصفحة عبر خادم محلي (مثل VSCode Live Server) أو ارفعها على Netlify/GitHub Pages، وأضف الدومين إلى "النطاقات المصرّح بها" في Firebase Auth.';
+      console.warn('Running under file:// — Auth will fail.');
+    }
+
+    // ===== تهيئة Auth =====
+    let authOK = false;
+    function enableUI(){
+      btn.disabled = false;
+      btnRetry.style.display = 'none';
+      msg.textContent = 'جاهز للتوليد ✓';
+    }
+    function showRetry(e){
+      btn.disabled = true;
+      btnRetry.style.display = '';
+      const code = (e && e.code) || '';
+      if(code.includes('operation-not-allowed')){
+        msg.innerHTML = 'فشل تسجيل الدخول: ميزة Anonymous غير مفعّلة. فعّلها من <b>Authentication → Sign-in method</b>.';
+      }else if(code.includes('domain') || code.includes('auth/unauthorized-domain')){
+        msg.innerHTML = 'فشل تسجيل الدخول: الدومين غير مُصرّح. أضِف هذا الدومين من <b>Authentication → Settings → Authorized domains</b>.';
+      }else{
+        msg.textContent = 'تعذّر تسجيل الدخول. اضغط "حاول من جديد".';
+      }
+      console.error('Auth error:', e);
+    }
+
+    async function doAnonSignIn(){
+      try{
+        await auth.signInAnonymously();
+      }catch(e){
+        showRetry(e);
+      }
+    }
+
+    // أول محاولة
+    doAnonSignIn();
+
+    // إعادة المحاولة يدويًا
+    btnRetry.addEventListener('click', ()=>{
+      msg.textContent = 'محاولة تسجيل الدخول…';
+      btnRetry.style.display = 'none';
+      doAnonSignIn();
+    });
+
+    // متابعة حالة الـ Auth
+    auth.onAuthStateChanged(u=>{
+      if(u){
+        authOK = true;
+        console.log('AUTH OK:', u.uid);
+        enableUI();
+        // ابدأ الاستماع للقائمة
+        startList();
+      }
+    });
+
+    // إعادة محاولة تلقائية بعد 3 ثوانٍ إن لم يتم الدخول
+    setTimeout(()=>{ if(!authOK) doAnonSignIn(); }, 3000);
+
+    // ===== إنشاء رابط =====
+    btn.addEventListener('click', async ()=>{
+      try{
+        if(!auth.currentUser){ msg.textContent='انتظر ثوانٍ…'; return; }
+        const name  = byId('centerName').value.trim();
+        const coord = byId('coordinator').value.trim();
+        if(!name){ alert('أدخل اسم المرتكز'); return; }
+
+        btn.disabled = true;
+        msg.textContent = 'جاري التوليد…';
+        const token = tokenGen();
+        console.log('WRITE start -> token:', token);
+
+        const ref = db.collection('campaigns').doc(CAMPAIGN_ID)
+                      .collection('centerForms').doc(token);
+        await ref.set({
+          centerName: name,
+          coordinator: coord || null,
+          token,
+          active: true,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        console.log('WRITE ok -> token:', token);
+        msg.textContent = 'تم إنشاء الرابط ✓ انسخه من القائمة.';
+        byId('centerName').value=''; byId('coordinator').value='';
+      }catch(e){
+        console.error('WRITE error:', e);
+        alert('فشل إنشاء الرابط: ' + (e && e.message || e));
+        msg.textContent = 'فشل إنشاء الرابط. راجع الكونسول.';
+      }finally{
+        btn.disabled = false;
+      }
+    });
+
+    // ===== عرض القائمة =====
+    const listHolder = byId('list');
+
+    function renderList(snap){
+      const wrap = document.createElement('div');
+      if(snap.empty){
+        wrap.innerHTML = '<div class="muted">لا توجد روابط بعد.</div>';
+      }else{
+        snap.forEach(doc=>{
+          const d=doc.data();
+          const localBadge = doc.metadata.hasPendingWrites ? '<span class="tag">حفظ محلي…</span>' : '';
+          const row = document.createElement('div');
+          row.className='link';
+          row.innerHTML = `
+            <div>
+              <div><b>${d.centerName || 'بدون اسم'}</b> <span class="tag">Token</span> <span class="muted">${d.token}</span> ${localBadge}</div>
+              <div class="muted">المسؤول: ${d.coordinator || '—'} • الحالة: ${d.active? '<span class="ok">مُفعل</span>': '<span class="danger">مُعطل</span>'}</div>
+              <div class="muted">الرابط: <a href="${formUrlOf(d.token)}" target="_blank">${formUrlOf(d.token)}</a></div>
+            </div>
+            <div class="row">
+              <button onclick="navigator.clipboard.writeText('${formUrlOf(d.token)}')"><i class="fa fa-link"></i> نسخ الرابط</button>
+              <button onclick="toggleActive('${doc.id}', ${!!d.active})">${d.active? 'تعطيل':'تفعيل'}</button>
+              <button onclick="delCenter('${doc.id}')"><i class="fa fa-trash"></i></button>
+            </div>
+          `;
+          wrap.appendChild(row);
+        });
+      }
+      listHolder.innerHTML=''; listHolder.appendChild(wrap);
+    }
+
+    function startList(){
+      const colRef = db.collection('campaigns').doc(CAMPAIGN_ID).collection('centerForms');
+      colRef.orderBy('createdAt','desc')
+        .onSnapshot({ includeMetadataChanges:true }, renderList, (err)=>{
+          console.error('SNAP error (ordered):', err);
+          // احتياط: إن فشل الترتيب لوجود وثائق دون createdAt
+          colRef.onSnapshot({ includeMetadataChanges:true }, renderList, (e)=>{
+            console.error('SNAP error (fallback):', e);
+            listHolder.innerHTML = `<div class="danger">تعذّر تحميل الروابط: ${e.message||e}</div>`;
+          });
+        });
+    }
+
+    async function toggleActive(id, current){
+      try{
+        await db.collection('campaigns').doc(CAMPAIGN_ID).collection('centerForms').doc(id)
+          .update({active: !current});
+      }catch(e){
+        console.error('toggleActive error:', e);
+        alert('فشل تغيير الحالة: ' + (e.message||e));
+      }
+    }
+    async function delCenter(id){
+      if(!confirm('حذف الرابط؟ لن يتم حذف بيانات المرتكز لكن سيتوقف الرابط.')) return;
+      try{
+        await db.collection('campaigns').doc(CAMPAIGN_ID).collection('centerForms').doc(id).delete();
+      }catch(e){
+        console.error('delete error:', e);
+        alert('فشل الحذف: ' + (e.message||e));
+      }
+    }
+  </script>
+</body>
+</html>

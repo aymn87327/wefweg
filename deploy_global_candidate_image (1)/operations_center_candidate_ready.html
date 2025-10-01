@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>مركز العمليات - منظومة الانتخابات (Supabase)</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+  <style>
+    :root { --primary:#2c3e50; --secondary:#3498db; --dark:#34495e; --success:#27ae60; --danger:#c0392b; --warn:#e67e22;}
+    *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
+    body{background:linear-gradient(135deg,#f5f7fa 0%,#c3cfe2 100%);color:#333;min-height:100vh}
+    .container{width:90%;max-width:1200px;margin:auto;padding:20px}
+    header{background:linear-gradient(to right,var(--primary),var(--dark));color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.1);position:sticky;top:0;z-index:10}
+    nav{display:flex;justify-content:space-between;align-items:center;padding:12px 0}
+    .logo{display:flex;align-items:center;font-weight:bold;font-size:22px}
+    .logo i{margin-left:8px;color:var(--secondary)}
+    .nav-links{display:flex;list-style:none}
+    .nav-links a{color:#fff;text-decoration:none;padding:8px 12px;border-radius:6px;display:flex;align-items:center;margin-left:10px}
+    .nav-links a:hover{background:var(--secondary)}
+    .hero{display:grid;grid-template-columns:140px 1fr auto;gap:16px;align-items:center;background:linear-gradient(135deg,#ffffff 0%,#f7fbff 100%);border:1px solid #e8f0fb;border-radius:16px;padding:16px;margin:16px 0;box-shadow:0 10px 25px rgba(0,0,0,.06)}
+    .hero img{width:140px;height:140px;border-radius:12px;object-fit:cover;border:3px solid var(--secondary)}
+    @media (max-width:768px){.hero{grid-template-columns:1fr;text-align:center}.hero img{margin:auto}}
+    .btn{padding:10px 14px;border:none;border-radius:10px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+    .btn-primary{background:linear-gradient(to right,var(--secondary),#2e86de);color:#fff}
+    .btn-green{background:#27ae60;color:#fff}
+    .btn-warn{background:var(--warn);color:#fff}
+    .btn-danger{background:#e74c3c;color:#fff}
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin:16px 0}
+    .stat{background:#fff;border-radius:12px;padding:18px;box-shadow:0 6px 16px rgba(0,0,0,.06);border-left:5px solid var(--secondary);text-align:center}
+    .stat .n{font-size:36px;font-weight:800;color:#2c3e50}
+    table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.06);margin-top:16px}
+    th,td{padding:14px;border-bottom:1px solid #eee;text-align:right;vertical-align:middle}
+    th{background:linear-gradient(to right,var(--primary),var(--dark));color:#fff}
+    .action-buttons{display:flex;gap:6px}
+    .action-btn{padding:8px 12px;border:none;border-radius:6px;cursor:pointer;color:#fff}
+    .view-btn{background:#3498db}.edit-btn{background:#f39c12}.delete-btn{background:#e74c3c}
+    .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;align-items:center;justify-content:center}
+    .modal.active{display:flex}
+    .modal-card{background:#fff;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.2);width:92%;max-width:720px;overflow:hidden}
+    .modal-card.wide{max-width:1000px}
+    .modal-header{display:flex;justify-content:space-between;align-items:center;padding:16px;background:linear-gradient(to right,var(--primary),var(--dark));color:#fff}
+    .form{padding:16px}
+    .form-group{margin-bottom:10px}
+    .form-group label{display:block;margin-bottom:6px;font-weight:600}
+    .form-control{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px}
+    .alert{padding:10px 12px;border-radius:10px;margin:12px 0;display:none}
+    .alert-success{display:flex;background:#d4edda;color:#155724;border:1px solid #c3e6cb}
+    .alert-info{display:flex;background:#e8f4ff;color:#1e4b7a;border:1px solid #cfe3ff}
+    .pill{display:inline-block;padding:4px 8px;border-radius:999px;background:#eef5ff;color:#2c3e50;font-size:12px}
+    .tiny{font-size:12px;color:#666}
+    .progress-card{background:#fff;border-radius:12px;box-shadow:0 6px 16px rgba(0,0,0,.06);padding:14px;border-left:5px solid var(--success);margin-top:12px}
+    .progress-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:#2c3e50;font-weight:700}
+    .progress{height:10px;background:#eef2f7;border-radius:8px;overflow:hidden}
+    .progress .bar{height:100%;width:0;background:linear-gradient(to right,var(--secondary),#2e86de)}
+    .progress-meta{display:flex;gap:10px;margin-top:8px;color:#34495e;font-size:13px}
+    .map-card{width:92%;max-width:980px}
+    .map-wrap{position:relative;width:100%;padding-top:56.25%;background:#f2f6fb}
+    .map-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+    .table-wrap{max-height:70vh;overflow:auto}
+    a.btn{color:#fff;text-decoration:none}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header>
+    <nav class="container">
+      <div class="logo"><i class="fas fa-gauge"></i> منظومة الانتخابات - مركز العمليات</div>
+      <ul class="nav-links">
+        <li><a href="coordinators_center_min_admin.html"><i class="fas fa-users"></i> المرتكزات</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div class="hero">
+      <img id="candidate-photo" src="assets/candidate.jpg" alt="صورة المرشحة رند صادق الربيعي">
+      <div>
+        <h2 style="color:#2c3e50;margin-bottom:6px">المرشحة رند صادق الربيعي</h2>
+        <p style="color:#34495e">يدٌ تمتد احترامًا… وقلبٌ يفي عهدًا قرارك اليوم… سراج دربي غدًا</p>
+      </div>
+      <div>
+        <input type="file" id="candidate-photo-input" accept="image/*" style="display:none">
+        <button class="btn btn-primary" id="set-candidate-photo"><i class="fas fa-image"></i> تعيين صورة محلية</button>
+      </div>
+    </div>
+
+    <div id="ok" class="alert alert-success"><i class="fas fa-check-circle" style="margin-left:8px"></i><span>تم</span></div>
+
+    <div class="stats">
+      <div class="stat"><div>إجمالي الناخبين</div><div class="n" id="total-voters">0</div></div>
+      <div class="stat"><div>إجمالي المرتكزات</div><div class="n" id="total-coordinators">0</div></div>
+      <div class="stat"><div>إجمالي المراقبين</div><div class="n" id="total-observers">0</div></div>
+    </div>
+
+    <div class="progress-card" id="daily-progress-card">
+      <div class="progress-head">
+        <span><i class="fas fa-bolt"></i> تقدّم اليوم (ناخبون)</span>
+        <button id="edit-daily-goal" class="btn pill"><i class="fas fa-pen"></i> تعديل الهدف</button>
+      </div>
+      <div class="progress" aria-label="daily progress"><div class="bar" id="daily-progress-bar"></div></div>
+      <div class="progress-meta">
+        <div>اليوم: <b id="daily-count">0</b></div>
+        <div>الهدف: <b id="daily-goal">100</b></div>
+        <div>النسبة: <b id="daily-percent">0%</b></div>
+      </div>
+    </div>
+
+    <div class="actions" style="display:flex;gap:10px;margin:10px 0;flex-wrap:wrap">
+      <button class="btn btn-primary" id="import-excel"><i class="fas fa-file-excel"></i> رفع Excel (كل الأوراق)</button>
+      <button class="btn btn-green"   id="add-voter"><i class="fas fa-user-plus"></i> إضافة ناخب</button>
+      <button class="btn btn-green"   id="add-coordinator"><i class="fas fa-user-tي"></i> إضافة مرتكز</button>
+      <button class="btn btn-green"   id="add-observer"><i class="fas fa-eye"></i> إضافة مراقب</button>
+      <button class="btn btn-warn"    id="dedupe-all"><i class="fas fa-broom"></i> إزالة التكرارات</button>
+      <button class="btn btn-danger"  id="open-delete"><i class="fas fa-trash"></i> إدارة الحذف</button>
+      <button class="btn btn-primary" id="open-forecast"><i class="fas fa-chart-line"></i> توقّع الأصوات</button>
+      <button class="btn btn-primary" id="open-leaderboard"><i class="fas fa-trophy"></i> المتصدرون</button>
+      <button class="btn btn-primary" id="open-future-forecast"><i class="fas fa-hourglass-half"></i> أصوات قادمة</button>
+      <button class="btn btn-primary" id="open-bulk-photos" disabled title="هذه الخاصية كانت تعتمد Firebase Storage"><i class="fas fa-folder-open"></i> استيراد صور</button>
+      <button class="btn btn-primary" id="open-map"><i class="fas fa-map-location-dot"></i> الخريطة</button>
+      <button class="btn btn-primary" id="open-center-files"><i class="fas fa-lock"></i> روابط إكسل المرتكزات</button>
+      <button class="btn btn-primary" id="open-recent-ref"><i class="fas fa-clock-rotate-left"></i> مضافون مؤخرًا</button>
+    </div>
+
+    <div class="tabs" style="display:flex;gap:6px;margin:10px 0">
+      <button class="btn" id="tab-v" style="background:#3498db;color:#fff"><i class="fas fa-users"></i> الناخبين</button>
+      <button class="btn" id="tab-c" style="background:#95a5a6;color:#fff"><i class="fas fa-user-tie"></i> المرتكزات</button>
+      <button class="btn" id="tab-o" style="background:#95a5a6;color:#fff"><i class="fas fa-eye"></i> المراقبين</button>
+    </div>
+
+    <!-- الناخبون -->
+    <div id="voters-content">
+      <table>
+        <thead><tr>
+          <th>الاسم</th><th>رقم البطاقة</th><th>المنطقة</th><th>رقم الهاتف</th>
+          <th>مركز الاقتراع</th><th>رقم/اسم المحطة</th><th>المعرّف</th><th>الإجراءات</th>
+        </tr></thead>
+        <tbody id="voters-table-body"></tbody>
+      </table>
+    </div>
+
+    <!-- المرتكزون -->
+    <div id="coordinators-content" style="display:none">
+      <table>
+        <thead>
+          <tr>
+            <th>الصورة</th><th>الاسم</th><th>رقم الهاتف</th><th>المنطقة</th>
+            <th>أصوات الناخبين</th><th>عدد المراقبين</th>
+            <th>رابط إكسل</th><th>الرمز/كلمة المرور</th><th>الإجراءات</th>
+          </tr>
+        </thead>
+        <tbody id="coordinators-table-body"></tbody>
+      </table>
+    </div>
+
+    <!-- المراقبون -->
+    <div id="observers-content" style="display:none">
+      <table>
+        <thead><tr>
+          <th>الاسم</th><th>رقم الهاتف</th><th>المنطقة</th>
+          <th>مركز الاقتراع</th><th>رقم البطاقة</th>
+          <th>المعرّف</th><th>الإجراءات</th>
+        </tr></thead>
+        <tbody id="observers-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- رفع Excel -->
+  <div class="modal" id="excel-modal"><div class="modal-card">
+    <div class="modal-header"><h3><i class="fas fa-file-excel"></i> رفع ملف Excel</h3><button class="btn" id="excel-close">×</button></div>
+    <div class="form">
+      <div class="form-group"><label>اختر ملف Excel</label><input id="excel-file" type="file" class="form-control" accept=".xlsx,.xls"></div>
+      <div class="form-group">
+        <label>نوع البيانات</label>
+        <select id="excel-type" class="form-control">
+          <option value="v">بيانات الناخبين</option>
+          <option value="c">بيانات المرتكزات</option>
+          <option value="o">بيانات المراقبين</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" id="excel-upload"><i class="fas fa-upload"></i> رفع الملف</button>
+      <div class="tiny" style="margin-top:8px">* سيتم قراءة جميع الأوراق داخل الملف.</div>
+    </div>
+  </div></div>
+
+  <!-- إضافة ناخب -->
+  <div class="modal" id="add-voter-modal"><div class="modal-card">
+    <div class="modal-header"><h3><i class="fas fa-user-plus"></i> إضافة ناخب</h3><button class="btn" id="v-close">×</button></div>
+    <div class="form">
+      <div class="form-group"><label>الاسم</label><input id="v-name" class="form-control"></div>
+      <div class="form-group"><label>رقم البطاقة</label><input id="v-id" class="form-control"></div>
+      <div class="form-group"><label>المنطقة</label><input id="v-region" class="form-control"></div>
+      <div class="form-group"><label>رقم الهاتف</label><input id="v-phone" class="form-control"></div>
+      <div class="form-group"><label>مركز الاقتراع</label><input id="v-center" class="form-control" placeholder="اسم/رقم المركز"></div>
+      <div class="form-group"><label>رقم/اسم المحطة</label><input id="v-station" class="form-control"></div>
+      <div class="form-group"><label>المعرّف (من جلب الناخب)</label><input id="v-ref" class="form-control" placeholder="كود المعرّف"></div>
+      <div class="form-group"><label>صورة بطاقة الناخب (اختياري)</label><input id="v-idcard" type="file" class="form-control" accept="image/*"></div>
+      <button class="btn btn-primary" id="v-submit"><i class="fas fa-check"></i> حفظ</button>
+    </div>
+  </div></div>
+
+  <!-- إضافة مرتكز -->
+  <div class="modal" id="add-coordinator-modal"><div class="modal-card">
+    <div class="modal-header"><h3><i class="fas fa-user-tie"></i> إضافة مرتكز</h3><button class="btn" id="c-close">×</button></div>
+    <div class="form">
+      <div class="form-group"><label>الاسم</label><input id="c-name" class="form-control"></div>
+      <div class="form-group"><label>رقم الهاتف</label><input id="c-phone" class="form-control"></div>
+      <div class="form-group"><label>المنطقة</label><input id="c-region" class="form-control"></div>
+      <div class="form-group"><label>عدد أصوات الناخبين</label><input id="c-count" type="number" class="form-control" value="0"></div>
+      <div class="form-group"><label>عدد المراقبين</label><input id="c-obs" type="number" class="form-control" value="0"></div>
+      <div class="form-group"><label>رابط إكسل (اختياري)</label><input id="c-excel" class="form-control" placeholder="رابط الملف"></div>
+      <div class="form-group"><label>الرمز/كلمة المرور (اختياري)</label><input id="c-pass" class="form-control" placeholder="رمز فتح الرابط"></div>
+      <div class="form-group"><label>صورة المرتكز</label><input id="c-photo" type="file" class="form-control" accept="image/*" disabled title="رفع صور يحتاج تخزين"></div>
+      <button class="btn btn-primary" id="c-submit"><i class="fas fa-check"></i> حفظ</button>
+    </div>
+  </div></div>
+
+  <!-- إضافة مراقب -->
+  <div class="modal" id="add-observer-modal"><div class="modal-card">
+    <div class="modal-header"><h3><i class="fas fa-eye"></i> إضافة مراقب</h3><button class="btn" id="o-close">×</button></div>
+    <div class="form">
+      <div class="form-group"><label>الاسم</label><input id="o-name" class="form-control"></div>
+      <div class="form-group"><label>رقم الهاتف</label><input id="o-phone" class="form-control"></div>
+      <div class="form-group"><label>المنطقة</label><input id="o-region" class="form-control"></div>
+      <div class="form-group"><label>مركز الاقتراع</label><input id="o-center" class="form-control" placeholder="اسم/رقم المركز"></div>
+      <div class="form-group"><label>رقم البطاقة</label><input id="o-card" class="form-control" placeholder="رقم بطاقة الناخب"></div>
+      <div class="form-group"><label>المعرّف (من جلب المراقب)</label><input id="o-ref" class="form-control" placeholder="كود المعرّف"></div>
+      <button class="btn btn-primary" id="o-submit"><i class="fas fa-check"></i> حفظ</button>
+    </div>
+  </div></div>
+
+  <!-- عرض التفاصيل العام -->
+  <div class="modal" id="view-modal"><div class="modal-card"><div class="modal-header"><h3><i class="fas fa-eye"></i> تفاصيل</h3><button class="btn" id="view-close">×</button></div><div id="view-modal-body" class="form" style="max-height:70vh;overflow:auto"></div></div></div>
+
+  <!-- إدارة الحذف -->
+  <div class="modal" id="delete-modal"><div class="modal-card">
+    <div class="modal-header"><h3><i class="fas fa-trash"></i> إدارة الحذف</h3><button class="btn" id="delete-close">×</button></div>
+    <div class="form">
+      <div class="form-group">
+        <label>اختر ما تريد حذفه</label>
+        <select id="delete-target" class="form-control">
+          <option value="voters">الناخبين</option>
+          <option value="coordinators">المرتكزات</option>
+          <option value="observers">المراقبين</option>
+          <option value="all">كل البيانات</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>بحث (اختياري)</label>
+        <input id="delete-query" class="form-control" placeholder="مثال: اسم، رقم هاتف، رقم بطاقة...">
+      </div>
+      <button class="btn btn-danger" id="delete-run"><i class="fas fa-trash"></i> تنفيذ الحذف</button>
+    </div>
+  </div></div>
+
+  <!-- روابط إكسل المرتكزات -->
+  <div class="modal" id="center-files-modal">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h3><i class="fas fa-lock"></i> إدارة روابط إكسل المرتكزات</h3>
+        <button class="btn" id="cf-close">×</button>
+      </div>
+      <div class="form">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
+          <div class="form-group"><label>اسم المرتكز</label><input id="cf-name" class="form-control" placeholder="مثال: مرتكز اليرموك"></div>
+          <div class="form-group"><label>رابط ملف الإكسل</label><input id="cf-url" class="form-control" placeholder="https://..."></div>
+          <div class="form-group"><label>الرمز/كلمة المرور</label><input id="cf-pass" class="form-control" placeholder="اختياري"></div>
+          <div class="form-group" style="align-self:end"><button class="btn btn-primary" id="cf-add"><i class="fas fa-plus"></i> إضافة/تحديث</button></div>
+        </div>
+
+        <div id="cf-last" class="alert alert-info" style="display:none;align-items:center;gap:8px">
+          <i class="fas fa-circle-info" style="margin-left:6px"></i>
+          <div id="cf-last-body"></div>
+        </div>
+
+        <div class="table-wrap" style="margin-top:10px">
+          <table>
+            <thead><tr><th>الاسم</th><th>الرابط</th><th>الرمز</th><th>إلحاق بمرتكز موجود</th><th>نسخ/فتح</th></tr></thead>
+            <tbody id="cf-body"></tbody>
+          </table>
+        </div>
+        <div class="tiny" style="margin-top:6px">* يتم الحفظ في جدول <code>center_files</code>، ويتم ربط المرتكز تلقائيًا بالاسم (أو يدويًا من هنا). كما يتم إنشاء/تحديث <code>center_forms</code> وتوليد <code>token</code> تلقائيًا.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- خريطة -->
+  <div class="modal" id="map-modal">
+    <div class="modal-card map-card">
+      <div class="modal-header">
+        <h3><i class="fas fa-map-location-dot"></i> خريطة التوزيع</h3>
+        <button class="btn" id="map-close">×</button>
+      </div>
+      <div class="form">
+        <div class="map-wrap"><iframe id="map-iframe" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
+        <div style="display:flex;gap:8px;margin-top:10px"><a class="btn" id="map-open-tab" target="_blank"><i class="fas fa-up-right-from-square"></i> فتح في تبويب جديد</a></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- المضافون مؤخرًا -->
+  <div class="modal" id="recent-ref-modal">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h3><i class="fas fa-clock-rotate-left"></i> الناخبون المضافون مؤخرًا</h3>
+        <button class="btn" id="recent-ref-close">×</button>
+      </div>
+      <div class="form">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">
+          <div class="form-group"><label>المدة (أيام)</label><input id="rr-days" class="form-control" type="number" value="7" min="1"></div>
+          <div class="form-group"><label>فلترة حسب كود المعرّف</label><select id="rr-ref" class="form-control"><option value="">كل الأكواد</option></select></div>
+          <div class="form-group" style="align-self:end"><button class="btn btn-primary" id="rr-apply"><i class="fas fa-filter"></i> تطبيق</button></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>التاريخ/الوقت</th><th>الاسم</th><th>رقم البطاقة</th><th>المنطقة</th><th>الهاتف</th>
+              <th>مركز الاقتراع</th><th>رقم/اسم المحطة</th><th>كود المعرّف</th><th>الإجراءات</th>
+            </tr></thead>
+            <tbody id="rr-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supabase -->
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+    const SUPABASE_URL  = 'https://agtiiinpipnmabhygzfa.supabase.co'
+    const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFndGlpaW5waXBubWFiaHlnemZhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg4NTQ3NjgsImV4cCI6MjA3NDQzMDc2OH0.b58l8drbG-lPHv8tf-3RdAp8pqLs2-d11t9NLApn5bA'
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { persistSession:false, autoRefreshToken:true } })
+
+    if (location.protocol === 'file:') {
+      alert('افتح الصفحة عبر خادم محلي (Live Server) أو http/https. تشغيلها بـ file:// قد يسبب Failed to fetch.')
+    }
+
+    // Helpers
+    const ok = (m)=>{ const el=document.getElementById('ok'); el.style.display='flex'; el.lastElementChild.textContent=m; setTimeout(()=>el.style.display='none',1700); };
+    const val = (id)=> (document.getElementById(id).value||"").trim();
+    const fileToDataURL = (file)=> new Promise((res,rej)=>{ const r=new FileReader(); r.onload=e=>res(e.target.result); r.onerror=()=>rej(); r.readAsDataURL(file); });
+    const digitsOnly = s => String(s||'').replace(/\D/g,'');
+    const plausibleId = s => /^\d{8,20}$/.test(String(s||'')); // حد طول قابل للتعديل
+    const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+
+    // ====== ضغط الصورة ورفعها إلى Storage ======
+    async function compressImageFile(file, maxW = 1200, quality = 0.8) {
+      const img = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = r.result; };
+        r.onerror = rej; r.readAsDataURL(file);
+      });
+      const scale = img.width > maxW ? maxW / img.width : 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', quality);
+    }
+
+    function dataURLtoBlob(dataurl) {
+      const arr = dataurl.split(','), mime = arr[0].match(/:(.*?);/)[1];
+      const bstr = atob(arr[1]); let n = bstr.length; const u8 = new Uint8Array(n);
+      while (n--) u8[n] = bstr.charCodeAt(n);
+      return new Blob([u8], { type: mime });
+    }
+
+    async function uploadIdCard(file, voterId) {
+      const dataUrl = await compressImageFile(file, 1200, 0.8);
+      const blob = dataURLtoBlob(dataUrl);
+      const path = `voters/${voterId || 'tmp'}_${Date.now()}.jpg`;
+      const { error } = await supabase.storage.from('idcards')
+        .upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+      if (error) throw error;
+      const { data } = supabase.storage.from('idcards').getPublicUrl(path);
+      return data.publicUrl;
+    }
+    // ===== نهاية جزء الصور =====
+
+    // ===== تعاريف center_files =====
+    const CF = { table:'center_files', idKey:'center_id', url:'excel_url', pass:'passcode', created_at:'created_at' };
+
+    // قفل/رموز
+    const PEPPER = 'centerPepper#2025!';
+    const shaHex = (buf)=>Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+    async function sha256(txt){ const enc=new TextEncoder().encode(txt); const buf=await crypto.subtle.digest('SHA-256',enc); return shaHex(buf); }
+    const tokenGen = ()=> [...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+
+    // progress helpers (بغداد)
+    const DAILY_GOAL_KEY='dailyGoal';
+    const getDailyGoal=()=>{ const v=Number(localStorage.getItem(DAILY_GOAL_KEY)||100); return Number.isFinite(v)&&v>0?v:100; }
+    const setDailyGoal=(n)=>{ const v=Math.max(1,Math.floor(Number(n)||0)); localStorage.setItem(DAILY_GOAL_KEY,String(v)); }
+    const baghdadDayKey=(d)=>{ const off=180; const utc=new Date(d.getTime()+d.getTimezoneOffset()*60000); const b=new Date(utc.getTime()+off*60000); return `${b.getFullYear()}-${String(b.getMonth()+1).padStart(2,'0')}-${String(b.getDate()).padStart(2,'0')}`; }
+
+    // صورة المرشحة (محليًا)
+    const loadCandidateImage=()=>{ const url=localStorage.getItem('candidatePhoto')||'assets/candidate.jpg'; document.getElementById('candidate-photo').src=url; };
+    document.getElementById('set-candidate-photo').onclick=()=>document.getElementById('candidate-photo-input').click();
+    document.getElementById('candidate-photo-input').onchange=async(e)=>{const f=e.target.files[0]; if(!f) return; const url=await fileToDataURL(f); localStorage.setItem('candidatePhoto',url); loadCandidateImage(); ok('تم تعيين صورة محلية');};
+    loadCandidateImage();
+
+    // Tabs
+    const tv=document.getElementById('tab-v'), tc=document.getElementById('tab-c'), to=document.getElementById('tab-o');
+    const cv=document.getElementById('voters-content'), cc=document.getElementById('coordinators-content'), co=document.getElementById('observers-content');
+    tv.onclick=()=>{cv.style.display='block';cc.style.display='none';co.style.display='none';tv.style.background='#3498db';tc.style.background='#95a5a6';to.style.background='#95a5a6';};
+    tc.onclick=()=>{cv.style.display='none';cc.style.display='block';co.style.display='none';tc.style.background='#3498db';tv.style.background='#95a5a6';to.style.background='#95a5a6';};
+    to.onclick=()=>{cv.style.display='none';cc.style.display='none';co.style.display='block';to.style.background='#3498db';tv.style.background='#95a5a6';tc.style.background='#95a5a6';};
+
+    // كاش البيانات
+    let voters=[], coordinators=[], observers=[], centerFiles=[];
+    const votersBody=document.getElementById('voters-table-body');
+    const coorsBody =document.getElementById('coordinators-table-body');
+    const obsBody   =document.getElementById('observers-table-body');
+
+    const originBase = location.origin + location.pathname.replace(/[^\/]*$/, '');
+    const formUrlOf = (token)=> `${originBase}center_form.html?token=${encodeURIComponent(token)}`;
+
+    function updateStats(){
+      document.getElementById('total-voters').textContent = voters.length;
+      document.getElementById('total-coordinators').textContent = coordinators.length;
+      document.getElementById('total-observers').textContent = observers.length;
+    }
+    function updateDailyProgress(){
+      const goal=getDailyGoal(); document.getElementById('daily-goal').textContent=goal;
+      const todayKey=baghdadDayKey(new Date()); let todayCount=0;
+      voters.forEach(v=>{ if(v.day_key===todayKey){ todayCount++; return; }
+        const t=v.ts? new Date(v.ts) : (v.created_at || v.created_at_client ? new Date(v.created_at||v.created_at_client) : null);
+        if(t && baghdadDayKey(t)===todayKey) todayCount++;
+      });
+      const pct=Math.max(0,Math.min(100,Math.round((todayCount/goal)*100)));
+      document.getElementById('daily-count').textContent=todayCount;
+      document.getElementById('daily-percent').textContent=pct+'%';
+      document.getElementById('daily-progress-bar').style.width=pct+'%';
+    }
+    document.getElementById('edit-daily-goal').onclick=()=>{ const cur=getDailyGoal(); const v=prompt('أدخل الهدف اليومي:',String(cur)); if(v===null) return; setDailyGoal(v); ok('تم تحديث الهدف'); updateDailyProgress(); };
+
+    // Renderers
+    function renderVoters(){
+      votersBody.innerHTML='';
+      voters.forEach(v=>{
+        votersBody.insertAdjacentHTML('beforeend',`
+          <tr data-id="${v.id}">
+            <td>${v.name||''}</td><td>${v.id_number||''}</td><td>${v.region||''}</td><td>${v.phone||''}</td>
+            <td>${v.center||''}</td><td>${v.station||''}</td><td>${v.referrer_id||''}</td>
+            <td class="action-buttons">
+              <button class="action-btn view-btn"><i class="fas fa-id-card"></i></button>
+              <button class="action-btn edit-btn"><i class="fas fa-edit"></i></button>
+              <button class="action-btn delete-btn"><i class="fas fa-trash"></i></button>
+            </td>
+          </tr>`);
+      });
+      updateStats(); updateDailyProgress();
+    }
+    function coorRow(c){
+      const excel = c.excel_url ? `<a class="btn" style="padding:6px 10px" href="${c.excel_url}" target="_blank"><i class="fas fa-up-right-from-square"></i> فتح</a>` : '—';
+      return `
+        <tr data-id="${c.id}">
+          <td><img src="${c.photo||'assets/candidate.jpg'}" style="width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #3498db"></td>
+          <td>${c.name||''}</td>
+          <td>${c.phone||''}</td>
+          <td>${c.region||''}</td>
+          <td>${Number(c.voters_count||0)}</td>
+          <td>${Number(c.observers_count||0)}</td>
+          <td>${excel}</td>
+          <td>${c.passcode || '—'}</td>
+          <td class="action-buttons">
+            <button class="action-btn view-btn"><i class="fas fa-eye"></i></button>
+            <button class="action-btn edit-btn"><i class="fas fa-edit"></i></button>
+            <button class="action-btn delete-btn"><i class="fas fa-trash"></i></button>
+          </td>
+        </tr>`;
+    }
+    function renderCoors(){ coorsBody.innerHTML = coordinators.map(coorRow).join(''); updateStats(); }
+    function renderObs(){
+      obsBody.innerHTML='';
+      observers.forEach(o=>{
+        obsBody.insertAdjacentHTML('beforeend',`
+          <tr data-id="${o.id}">
+            <td>${o.name||''}</td><td>${o.phone||''}</td><td>${o.region||''}</td>
+            <td>${o.center||''}</td><td>${o.card||''}</td><td>${o.referrer_id||''}</td>
+            <td class="action-buttons">
+              <button class="action-btn view-btn"><i class="fas fa-eye"></i></button>
+              <button class="action-btn edit-btn"><i class="fas fa-edit"></i></button>
+              <button class="action-btn delete-btn"><i class="fas fa-trash"></i></button>
+            </td>
+          </tr>`);
+      });
+      updateStats();
+    }
+
+    // Pagination helpers
+    async function selectAll(table, orderCol='created_at', desc=true, chunk=1000){
+      let from = 0, to = chunk - 1, rows = [], page = 0;
+      while(true){
+        const { data, error } = await supabase.from(table).select('*').order(orderCol, { ascending: !desc }).range(from, to);
+        if(error){ console.error(table, error); break; }
+        rows = rows.concat(data || []);
+        if(!data || data.length < chunk) break;
+        page++; from = page*chunk; to = from + chunk - 1;
+      }
+      return rows;
+    }
+
+    async function selectAllVotersLight(orderCol='created_at', desc=true, chunk=1000){
+      let from=0, to=chunk-1, rows=[], page=0;
+      const cols = 'id,name,id_number,region,phone,center,station,referrer_id,created_at,created_at_client,ts,day_key';
+      while(true){
+        const { data, error } = await supabase
+          .from('voters')
+          .select(cols)
+          .order(orderCol, { ascending: !desc })
+          .range(from, to);
+        if(error){ console.error('voters', error); break; }
+        rows = rows.concat(data||[]);
+        if(!data || data.length < chunk) break;
+        page++; from = page*chunk; to = from + chunk - 1;
+      }
+      return rows;
+    }
+
+    async function fastCount(table){
+      const { count } = await supabase.from(table).select('*', { count:'estimated', head:true });
+      return count ?? null;
+    }
+
+    function extractMissingColumn(errMsg){
+      const m = (errMsg||'').match(/['"]([a-zA-Z0-9_]+)['"]\s+column|\bcolumn\s+"?([a-zA-Z0-9_]+)"?\s+does not exist/i);
+      return m ? (m[1] || m[2]) : null;
+    }
+    async function insertWithRetry(table, rec, label='فشل الحفظ'){
+      let payload = {...rec};
+      for(let tries=0; tries<4; tries++){
+        const { error } = await supabase.from(table).insert(payload);
+        if(!error) return { ok:true };
+        const col = extractMissingColumn(error.message||'');
+        if(col && col in payload){ delete payload[col]; continue; }
+        alert(`${label}: ${error.message}`); console.error(error); return { ok:false, error };
+      }
+      return { ok:true };
+    }
+    async function updateWithRetry(table, id, patch, label='فشل التعديل'){
+      let payload = {...patch};
+      for(let tries=0; tries<4; tries++){
+        const { error } = await supabase.from(table).update(payload).eq('id', id);
+        if(!error) return { ok:true };
+        const col = extractMissingColumn(error.message||'');
+        if(col && col in payload){ delete payload[col]; continue; }
+        alert(`${label}: ${error.message}`); console.error(error); return { ok:false, error };
+      }
+      return { ok:true };
+    }
+
+    async function bulkInsert(table, rows, label, batchSize=500){
+      let okCount = 0;
+      for(let i=0; i<rows.length; i+=batchSize){
+        const chunk = rows.slice(i, i+batchSize);
+        const { error } = await supabase.from(table).insert(chunk);
+        if(error){
+          console.warn('Bulk insert failed, falling back row-by-row:', error.message);
+          for(const row of chunk){
+            const { ok } = await insertWithRetry(table, row, label);
+            if(ok) okCount++;
+          }
+        }else{
+          okCount += chunk.length;
+        }
+        if(okCount % 1000 === 0) await sleep(120);
+      }
+      return okCount;
+    }
+
+    // Load all
+    async function loadAll(){
+      try{
+        const [v, c, o, f] = await Promise.all([
+          selectAllVotersLight('created_at', true, 1000),
+          selectAll('coordinators', 'created_at', true, 1000),
+          selectAll('observers', 'created_at', true, 1000),
+          selectAll(CF.table, CF.created_at, true, 1000)
+        ]);
+        voters = v; coordinators = c; observers = o; centerFiles = f;
+
+        const [vc, cc, oc] = await Promise.all([fastCount('voters'), fastCount('coordinators'), fastCount('observers')]);
+        if(vc!=null) document.getElementById('total-voters').textContent = vc;
+        if(cc!=null) document.getElementById('total-coordinators').textContent = cc;
+        if(oc!=null) document.getElementById('total-observers').textContent = oc;
+
+        renderVoters(); renderCoors(); renderObs(); rebuildCFList(); rebuildRecentRefFilters(); updateDailyProgress();
+      }catch(err){
+        console.error(err);
+        alert('تعذّر الاتصال بقاعدة البيانات.');
+      }
+    }
+
+    // Modals
+    const open = (id)=>document.getElementById(id).classList.add('active');
+    const close= (id)=>document.getElementById(id).classList.remove('active');
+
+    document.getElementById('import-excel').onclick=()=>open('excel-modal');
+    document.getElementById('excel-close').onclick =()=>close('excel-modal');
+    document.getElementById('add-voter').onclick  =()=>open('add-voter-modal');
+    document.getElementById('add-coordinator').onclick=()=>open('add-coordinator-modal');
+    document.getElementById('add-observer').onclick=()=>open('add-observer-modal');
+    document.getElementById('v-close').onclick=()=>close('add-voter-modal');
+    document.getElementById('c-close').onclick=()=>close('add-coordinator-modal');
+    document.getElementById('o-close').onclick=()=>close('add-observer-modal');
+    document.getElementById('view-close').onclick=()=>close('view-modal');
+
+    // Create records (مع رفع صورة البطاقة إن وُجدت)
+    document.getElementById('v-submit').onclick = async () => {
+      const now = new Date();
+      const file = document.getElementById('v-idcard').files[0];
+
+      const rec = {
+        name: val('v-name'),
+        id_number: val('v-id'),
+        region: val('v-region'),
+        phone: val('v-phone'),
+        center: val('v-center'),
+        station: val('v-station'),
+        referrer_id: val('v-ref') || '',
+        id_card_photo: null,
+        ts: now.toISOString(),
+        created_at_client: now.toISOString(),
+        day_key: baghdadDayKey(now)
+      };
+
+      const ins = await supabase.from('voters').insert(rec).select('id').single();
+      if (ins.error) { alert('فشل حفظ الناخب: ' + ins.error.message); return; }
+
+      if (file) {
+        try {
+          const url = await uploadIdCard(file, ins.data.id);
+          await supabase.from('voters').update({ id_card_photo: url }).eq('id', ins.data.id);
+        } catch (e) {
+          console.error(e);
+          alert('تم حفظ الناخب، لكن فشل رفع الصورة. يمكنك تعيينها من التفاصيل لاحقًا.');
+        }
+      }
+
+      ok('تم حفظ الناخب');
+      close('add-voter-modal');
+      ['v-name','v-id','v-region','v-phone','v-center','v-station','v-ref','v-idcard']
+        .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    };
+
+    document.getElementById('c-submit').onclick=async ()=>{
+      const rec={ name:val('c-name'), phone:val('c-phone'), region:val('c-region'),
+                  voters_count:Number(val('c-count')||0), observers_count:Number(val('c-obs')||0),
+                  excel_url:val('c-excel')||'', passcode:val('c-pass')||'', photo:null };
+      const res=await insertWithRetry('coordinators', rec, 'فشل حفظ المرتكز');
+      if(!res.ok) return;
+      ok('تم حفظ المرتكز'); close('add-coordinator-modal');
+      ['c-name','c-phone','c-region','c-count','c-obs','c-excel','c-pass'].forEach(i=>document.getElementById(i).value='');
+    };
+
+    document.getElementById('o-submit').onclick=async ()=>{
+      const rec={ name:val('o-name'), phone:val('o-phone'), region:val('o-region'),
+                  center:val('o-center'), card:val('o-card'), referrer_id:val('o-ref')||'' };
+      const res=await insertWithRetry('observers', rec, 'فشل حفظ المراقب');
+      if(!res.ok) return;
+      ok('تم حفظ المراقب'); close('add-observer-modal');
+      ['o-name','o-phone','o-region','o-center','o-card','o-ref'].forEach(i=>document.getElementById(i).value='');
+    };
+
+    // Row actions
+    function attachHandlers(tbody, type){
+      tbody.addEventListener('click', async (e)=>{
+        const btn=e.target.closest('.action-btn'); if(!btn) return;
+        const tr=e.target.closest('tr'); const id=tr.getAttribute('data-id');
+        const list = type==='v'?voters:type==='c'?coordinators:observers;
+        const item = list.find(x=>String(x.id)===String(id));
+        if(!item) return;
+
+        if(btn.classList.contains('delete-btn')){
+          if(confirm('تأكيد الحذف؟')){
+            const { error } = await supabase.from(type==='v'?'voters':type==='c'?'coordinators':'observers').delete().eq('id', id);
+            if(error){ alert('فشل الحذف: '+error.message); return; }
+            ok('تم الحذف');
+          }
+          return;
+        }
+        if(btn.classList.contains('edit-btn')){
+          if(type==='c'){
+            const name = prompt('الاسم', item.name||''); if(name===null) return;
+            const phone= prompt('رقم الهاتف', item.phone||''); if(phone===null) return;
+            const region=prompt('المنطقة', item.region||''); if(region===null) return;
+            const vc = prompt('أصوات الناخبين', String(item.voters_count||0)); if(vc===null) return;
+            const oc = prompt('عدد المراقبين', String(item.observers_count||0)); if(oc===null) return;
+            const ex = prompt('رابط إكسل', item.excel_url||''); if(ex===null) return;
+            const pw = prompt('الرمز/كلمة المرور', item.passcode||''); if(pw===null) return;
+            const res = await updateWithRetry('coordinators', id, { name, phone, region, voters_count:Number(vc)||0, observers_count:Number(oc)||0, excel_url:ex, passcode:pw }, 'فشل التعديل');
+            if(!res.ok) return;
+            ok('تم التعديل');
+          }else if(type==='o'){
+            const name = prompt('الاسم', item.name||''); if(name===null) return;
+            const phone= prompt('رقم الهاتف', item.phone||''); if(phone===null) return;
+            const region=prompt('المنطقة', item.region||''); if(region===null) return;
+            const center=prompt('مركز الاقتراع', item.center||''); if(center===null) return;
+            const card  =prompt('رقم البطاقة', item.card||''); if(card===null) return;
+            const refId =prompt('المعرّف', item.referrer_id||''); if(refId===null) return;
+            const res = await updateWithRetry('observers', id, { name, phone, region, center, card, referrer_id:refId }, 'فشل التعديل');
+            if(!res.ok) return;
+            ok('تم التعديل');
+          }else{
+            const name = prompt('الاسم', item.name||''); if(name===null) return;
+            const idnum= prompt('رقم البطاقة', item.id_number||''); if(idnum===null) return;
+            const region=prompt('المنطقة', item.region||''); if(region===null) return;
+            const phone= prompt('الهاتف', item.phone||''); if(phone===null) return;
+            const center=prompt('مركز الاقتراع', item.center||''); if(center===null) return;
+            const station=prompt('المحطة', item.station||''); if(station===null) return;
+            const refId =prompt('المعرّف', item.referrer_id||''); if(refId===null) return;
+            const res = await updateWithRetry('voters', id, { name, id_number:idnum, region, phone, center, station, referrer_id:refId }, 'فشل التعديل');
+            if(!res.ok) return;
+            ok('تم التعديل');
+          }
+          return;
+        }
+        if(btn.classList.contains('view-btn')){
+          if(type==='c'){
+            const html = `
+              <div style="display:grid;grid-template-columns:140px 1fr;gap:12px;align-items:start">
+                <div style="text-align:center">
+                  <img id="coor-photo" src="\${item.photo||'assets/candidate.jpg'}" style="width:140px;height:140px;border-radius:12px;object-fit:cover;border:2px solid #3498db">
+                  <input id="coor-photo-file" type="file" accept="image/*" style="margin-top:8px" />
+                  <button id="coor-photo-save" class="btn" style="margin-top:6px"><i class="fas fa-image"></i> تعيين/حفظ الصورة</button>
+                </div>
+                <div>
+                  <div class="form-group"><label>الاسم</label><input id="coor-name" class="form-control" value="\${item.name||''}"></div>
+                  <div class="form-group"><label>رقم الهاتف</label><input id="coor-phone" class="form-control" value="\${item.phone||''}"></div>
+                  <div class="form-group"><label>المنطقة</label><input id="coor-region" class="form-control" value="\${item.region||''}"></div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                    <div class="form-group"><label>أصوات الناخبين</label><input id="coor-vc" type="number" class="form-control" value="\${Number(item.voters_count||0)}"></div>
+                    <div class="form-group"><label>عدد المراقبين</label><input id="coor-oc" type="number" class="form-control" value="\${Number(item.observers_count||0)}"></div>
+                  </div>
+                  <div class="form-group"><label>رابط إكسل</label><input id="coor-excel" class="form-control" value="\${item.excel_url||''}"></div>
+                  <div class="form-group"><label>الرمز/كلمة المرور</label><input id="coor-pass" class="form-control" value="\${item.passcode||''}"></div>
+                  <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+                    <a class="btn" target="_blank" href="\${item.excel_url||'#'}" \${item.excel_url?'':'style="pointer-events:none;opacity:.5"'}><i class="fas fa-up-right-from-square"></i> فتح الإكسل</a>
+                    <button id="coor-save" class="btn btn-green"><i class="fas fa-check"></i> حفظ</button>
+                  </div>
+                </div>
+              </div>`;
+            document.getElementById('view-modal-body').innerHTML=html; document.getElementById('view-modal').classList.add('active');
+
+            document.getElementById('coor-photo-save').onclick = async ()=>{
+              const f=document.getElementById('coor-photo-file').files[0];
+              if(!f){ ok('اختر صورة أولاً'); return; }
+              const url=await fileToDataURL(f);
+              const res=await updateWithRetry('coordinators', id, { photo:url }, 'فشل حفظ الصورة');
+              if(!res.ok) return;
+              ok('تم حفظ صورة المرتكز'); document.getElementById('coor-photo').src=url;
+            };
+            document.getElementById('coor-save').onclick=async ()=>{
+              const name=document.getElementById('coor-name').value.trim();
+              const phone=document.getElementById('coor-phone').value.trim();
+              const region=document.getElementById('coor-region').value.trim();
+              const vc=Number(document.getElementById('coor-vc').value||0);
+              const oc=Number(document.getElementById('coor-oc').value||0);
+              const ex=document.getElementById('coor-excel').value.trim();
+              const pw=document.getElementById('coor-pass').value.trim();
+              const res = await updateWithRetry('coordinators', id, {name,phone,region,voters_count:vc,observers_count:oc,excel_url:ex,passcode:pw}, 'فشل الحفظ');
+              if(!res.ok) return;
+              ok('تم الحفظ'); document.getElementById('view-modal').classList.remove('active');
+            };
+          }else if(type==='o'){
+            const html = `<div style="line-height:2"><b>الاسم:</b> \${item.name||''}<br><b>الهاتف:</b> \${item.phone||''}<br><b>المنطقة:</b> \${item.region||''}<br><b>مركز الاقتراع:</b> \${item.center||''}<br><b>رقم البطاقة:</b> \${item.card||''}<br><b>المعرّف:</b> \${item.referrer_id||''}</div>`;
+            document.getElementById('view-modal-body').innerHTML=html; document.getElementById('view-modal').classList.add('active');
+          }else{
+            let photoUrl = 'assets/candidate.jpg';
+            try{
+              const { data:pic } = await supabase.from('voters').select('id_card_photo').eq('id', id).single();
+              if(pic && pic.id_card_photo) photoUrl = pic.id_card_photo;
+            }catch(_){}
+            const html = `
+            <div style="display:grid;grid-template-columns:140px 1fr;gap:12px;align-items:start">
+              <div style="text-align:center">
+                <img id="voter-photo" src="${photoUrl}" style="width:140px;height:140px;border-radius:12px;object-fit:cover;border:2px solid #3498db">
+                <input id="voter-photo-file" type="file" accept="image/*" style="margin-top:8px"/>
+                <button id="voter-photo-save" class="btn" style="margin-top:6px"><i class="fas fa-image"></i> تعيين/حفظ الصورة</button>
+              </div>
+              <div style="line-height:2">
+                <b>الاسم:</b> ${item.name||''}<br>
+                <b>رقم البطاقة:</b> ${item.id_number||''}<br>
+                <b>الهاتف:</b> ${item.phone||''}<br>
+                <b>المنطقة:</b> ${item.region||''}<br>
+                <b>مركز الاقتراع:</b> ${item.center||''}<br>
+                <b>المحطة:</b> ${item.station||''}<br>
+                <b>المعرّف:</b> ${item.referrer_id||''}
+              </div>
+            </div>`;
+            document.getElementById('view-modal-body').innerHTML=html; document.getElementById('view-modal').classList.add('active');
+
+            // === تعديل نهائي: رفع إلى Storage ثم حفظ رابط عام (يبقى بعد التحديث) ===
+            document.getElementById('voter-photo-save').onclick = async ()=>{
+              const f=document.getElementById('voter-photo-file').files[0];
+              if(!f){ ok('اختر صورة أولاً'); return; }
+              try{
+                const url = await uploadIdCard(f, id); // رفع إلى Storage
+                const res = await updateWithRetry('voters', id, { id_card_photo:url }, 'فشل حفظ صورة البطاقة');
+                if(!res.ok) return;
+                ok('تم حفظ الصورة'); document.getElementById('voter-photo').src=url;
+              }catch(e){
+                console.error(e);
+                alert('فشل رفع الصورة: ' + (e.message || ''));
+              }
+            };
+          }
+        }
+      });
+    }
+    attachHandlers(votersBody,'v'); attachHandlers(coorsBody,'c'); attachHandlers(obsBody,'o');
+
+    // إزالة التكرارات
+    async function dedupeVotersExact(){
+      const { data } = await supabase.from('voters').select('id,id_number');
+      const seen=new Map(); const toDelete=[];
+      (data||[]).forEach(r=>{ const key=digitsOnly(r.id_number); if(!key) return; if(seen.has(key)) toDelete.push(r.id); else seen.set(key,true); });
+      for(let i=0;i<toDelete.length;i+=200){
+        const chunk=toDelete.slice(i,i+200);
+        await supabase.from('voters').delete().in('id', chunk);
+      }
+      ok(`تم حذف مكررات الناخبين: ${toDelete.length}`);
+    }
+    async function dedupeByPhone(tbl,label){
+      const { data } = await supabase.from(tbl).select('id,phone');
+      const seen=new Set(); const del=[];
+      (data||[]).forEach(r=>{ const k=(r.phone||'').trim(); if(!k) return; if(seen.has(k)) del.push(r.id); else seen.add(k); });
+      for(let i=0;i<del.length;i+=200){
+        await supabase.from(tbl).delete().in('id', del.slice(i,i+200));
+      }
+      ok(`تم حذف مكررات ${label}: ${del.length}`);
+    }
+    document.getElementById('dedupe-all').onclick=async ()=>{
+      if(!confirm('سيتم حذف التكرارات. متابعة؟')) return;
+      await dedupeVotersExact(); await dedupeByPhone('coordinators','المرتكزات'); await dedupeByPhone('observers','المراقبين');
+    };
+
+    // الحذف بالفلترة
+    document.getElementById('open-delete').onclick=()=>document.getElementById('delete-modal').classList.add('active');
+    document.getElementById('delete-close').onclick=()=>document.getElementById('delete-modal').classList.remove('active');
+    async function deleteByFilter(tbl, qtxt){
+      const all = await selectAll(tbl, 'created_at', true, 1000);
+      const q=(qtxt||'').toLowerCase().trim(); const del=[];
+      (all||[]).forEach(x=>{
+        const blob=[x.name,x.phone,x.id_number,x.region,x.center,x.station,x.referrer_id,x.card]
+          .map(s=>(s||'').toString().toLowerCase()).join('|');
+        if(!q || blob.includes(q)) del.push(x.id);
+      });
+      for(let i=0;i<del.length;i+=200){ await supabase.from(tbl).delete().in('id', del.slice(i,i+200)); }
+      return del.length;
+    }
+    document.getElementById('delete-run').onclick=async ()=>{
+      const target=(document.getElementById('delete-target').value||''); const queryText=(document.getElementById('delete-query').value||'');
+      if(!confirm('تحذير: لا يمكن التراجع. متابعة؟')) return;
+      let total=0;
+      if(target==='all'){ total+=await deleteByFilter('voters',queryText); total+=await deleteByFilter('coordinators',queryText); total+=await deleteByFilter('observers',queryText); }
+      else if(target==='voters') total+=await deleteByFilter('voters',queryText);
+      else if(target==='coordinators') total+=await deleteByFilter('coordinators',queryText);
+      else if(target==='observers') total+=await deleteByFilter('observers',queryText);
+      ok(`تم الحذف: ${total}`); document.getElementById('delete-modal').classList.remove('active');
+    };
+
+    // استيراد Excel
+    document.getElementById('excel-upload').onclick=async ()=>{
+      const file=document.getElementById('excel-file').files[0];
+      if(!file){ alert('اختر الملف'); return; }
+      const type=document.getElementById('excel-type').value;
+      const rdr=new FileReader();
+      rdr.onload=async (e)=>{
+        try{
+          const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+          let rows=[];
+          wb.SheetNames.forEach(name=>{
+            const ws=wb.Sheets[name];
+            rows=rows.concat(XLSX.utils.sheet_to_json(ws,{defval:"", raw:false}));
+          });
+
+          const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+          const pick=(r,keys)=>{ for(const k of keys){ if(has(r,k) && String(r[k]).trim()!=="") return String(r[k]).trim(); } return ""; };
+          const pickIdNumber=(r)=>{
+            const candidates=[
+              'رقم البطاقة','رقم البطاقة الوطنية','رقم البطاقة الوطنية الموحدة',
+              'id_number','idNumber','ID Number','ID','id','البطاقة'
+            ];
+            for(const k of candidates){
+              if(has(r,k) && String(r[k]).trim()!==""){
+                const d=digitsOnly(r[k]);
+                if(plausibleId(d)) return d;
+              }
+            }
+            return "";
+          };
+
+          if(type==='v'){
+            const mapped = rows.map(r=>({
+              name:pick(r,['الاسم','name','اسم']),
+              id_number:pickIdNumber(r),
+              region:pick(r,['المنطقة','region']),
+              phone:pick(r,['رقم الهاتف','phone','هاتف']),
+              center:pick(r,['مركز الاقتراع','center','المركز']),
+              station:pick(r,['رقم المحطة','المحطة','station']),
+              referrer_id:pick(r,['المعرف','ref','referrer','referrerId']),
+              id_card_photo:null
+            })).filter(i=>Object.values(i).some(v=>String(v||'').trim()!==""));
+
+            const okCount = await bulkInsert('voters', mapped, 'خطأ أثناء إدخال ناخب');
+            ok(`تم استيراد الناخبين: ${okCount}`);
+          }else if(type==='c'){
+            const mapped = rows.map(r=>({
+              name:pick(r,['الاسم','name']),
+              phone:pick(r,['رقم الهاتف','phone']),
+              region:pick(r,['المنطقة','region']),
+              voters_count:Number(pick(r,['عدد أصوات الناخبين','عدد الناخبين','count','votersCount'])||0)||0,
+              observers_count:Number(pick(r,['عدد المراقبين','observersCount','obs'])||0)||0,
+              excel_url:pick(r,['رابط إكسل','excel','excelUrl']),
+              passcode:pick(r,['الرمز','password','passcode']),
+              photo:null
+            })).filter(i=>Object.values(i).some(v=>String(v||'').trim()!==""));
+
+            const okCount = await bulkInsert('coordinators', mapped, 'خطأ أثناء إدخال مرتكز');
+            ok(`تم استيراد المرتكزات: ${okCount}`);
+          }else{
+            const mapped = rows.map(r=>({
+              name:pick(r,['الاسم','name']),
+              phone:pick(r,['رقم الهاتف','phone']),
+              region:pick(r,['المنطقة','region']),
+              center:pick(r,['مركز الاقتراع','center','المركز']),
+              card:pickIdNumber(r),
+              referrer_id:pick(r,['المعرف','ref','referrer','referrerId'])
+            })).filter(i=>Object.values(i).some(v=>String(v||'').trim()!==""));
+
+            const okCount = await bulkInsert('observers', mapped, 'خطأ أثناء إدخال مراقب');
+            ok(`تم استيراد المراقبين: ${okCount}`);
+          }
+          document.getElementById('excel-modal').classList.remove('active');
+        }catch(err){ console.error(err); alert('فشل قراءة الملف.'); }
+      };
+      rdr.readAsArrayBuffer(file);
+    };
+
+    // ===== روابط إكسل المرتكزات =====
+    const cfModal=document.getElementById('center-files-modal');
+    document.getElementById('open-center-files').onclick = ()=>{ rebuildCFList(); cfModal.classList.add('active'); };
+    document.getElementById('cf-close').onclick = ()=> cfModal.classList.remove('active');
+
+    function rebuildCFList(){
+      const body=document.getElementById('cf-body'); body.innerHTML='';
+      const nameById = new Map(coordinators.map(c=>[String(c.id), c.name || ('ID:'+String(c.id).slice(0,6))]));
+      centerFiles.forEach(x=> body.appendChild(makeCFRow(x, nameById)));
+    }
+
+    function makeCFRow(x, nameById){
+      const cid     = String(x[CF.idKey] || '');
+      const recURL  = x[CF.url]  || '';
+      const recPass = x[CF.pass] || '—';
+      const recName = nameById.get(cid) || ('ID:'+cid);
+
+      const row=document.createElement('tr');
+      row.innerHTML=`
+        <td>${recName}</td>
+        <td>${recURL ? `<a target="_blank" href="${recURL}">${recURL}</a>`:'—'}</td>
+        <td>${recPass}</td>
+        <td>
+          <select class="form-control cf-bind" data-url="${recURL}" data-pass="${recPass}">
+            <option value="">اختر مرتكزًا</option>
+            ${[...nameById.entries()].map(([id,name])=>`<option value="${id}" ${id===cid?'selected':''}>${name}</option>`).join('')}
+          </select>
+        </td>
+        <td style="display:flex;gap:6px;align-items:center">
+          ${recURL ? `<button class="btn" data-copy="${recURL}"><i class="fas fa-copy"></i> نسخ</button>`:''}
+          ${recURL ? `<a class="btn btn-primary" target="_blank" href="${recURL}"><i class="fas fa-up-right-from-square"></i> فتح</a>`:''}
+        </td>`;
+      row.querySelector('[data-copy]')?.addEventListener('click', e=>{ navigator.clipboard.writeText(e.currentTarget.getAttribute('data-copy')); ok('تم نسخ الرابط'); });
+      row.querySelector('.cf-bind')?.addEventListener('change', async (e)=>{
+        const centerId=e.target.value; if(!centerId) return;
+        const recURL2 = e.target.getAttribute('data-url')||'';
+        const recPass2= e.target.getAttribute('data-pass')||'';
+        await updateWithRetry('coordinators', centerId, { excel_url:recURL2, passcode:(recPass2==='—'?'':recPass2) }, 'فشل الربط اليدوي');
+        ok('تم ربط الرابط بالمرتكز المختار');
+        await loadAll();
+      });
+      return row;
+    }
+
+    // إضافة/تحديث + عرض التفاصيل فورًا
+    document.getElementById('cf-add').onclick = async ()=>{
+      const name=val('cf-name'); const url=val('cf-url'); const pass=(val('cf-pass')||'').trim();
+      if(!name || !url){ alert('الاسم والرابط مطلوبان'); return; }
+
+      // (1) center_id
+      let centerId=null;
+      try{
+        const { data: coor, error: coorErr } = await supabase.from('coordinators').select('id').eq('name', name).limit(1).maybeSingle();
+        if(coorErr){ alert('فشل الوصول لجدول coordinators: '+coorErr.message); return; }
+        if(coor && coor.id){
+          centerId = coor.id;
+          await updateWithRetry('coordinators', centerId, { excel_url:url, passcode:pass }, 'فشل ربط الرابط بالمرتكز');
+        }else{
+          const ins = await supabase.from('coordinators').insert({ name, phone:'', region:'', voters_count:0, observers_count:0, excel_url:url, passcode:pass, photo:null }).select('id').single();
+          if(ins.error){ alert('فشل إنشاء المرتكز: '+ins.error.message); return; }
+          centerId = ins.data.id;
+        }
+      }catch(e){ alert('خطأ غير متوقع أثناء تجهيز المرتكز'); console.error(e); return; }
+
+      // (2) center_files
+      let savedRow=null;
+      try{
+        const { data: existing, error: findErr } =
+          await supabase.from(CF.table).select('id').eq(CF.idKey, centerId).limit(1).maybeSingle();
+        if(findErr){ alert('فشل قراءة center_files: '+findErr.message); return; }
+
+        if(existing){
+          const { data, error } = await supabase
+            .from(CF.table)
+            .update({ [CF.url]: url, [CF.pass]: pass })
+            .eq('id', existing.id)
+            .select()
+            .single();
+          if(error){ alert('فشل تحديث center_files: '+error.message); return; }
+          savedRow=data;
+        }else{
+          const payload = { [CF.idKey]: centerId, [CF.url]: url, [CF.pass]: pass };
+          const { data, error } = await supabase.from(CF.table).insert(payload).select().single();
+          if(error){ alert('فشل إدراج center_files: '+error.message); return; }
+          savedRow=data;
+        }
+      }catch(e){ alert('خطأ غير متوقع أثناء حفظ center_files'); console.error(e); return; }
+
+      // (3) center_forms
+      let token = tokenGen();
+      try{
+        const pass_hash = pass ? await sha256(pass + PEPPER) : '';
+        const { data: cf } = await supabase.from('center_forms').select('id').eq('center_name', name).limit(1).maybeSingle();
+        if(cf){
+          await supabase.from('center_forms').update({ token, active:true, coordinator:name, pass_hash }).eq('id', cf.id);
+        }else{
+          await supabase.from('center_forms').insert({ center_name:name, token, active:true, coordinator:name, pass_hash, created_at:new Date().toISOString() });
+        }
+      }catch(e){ console.warn('center_forms upsert failed (ignored)', e); }
+
+      // (4) تحديث القائمة
+      const idx = centerFiles.findIndex(r => String(r[CF.idKey]) === String(centerId));
+      if(idx>=0) centerFiles[idx] = savedRow; else centerFiles.unshift(savedRow);
+      rebuildCFList();
+
+      // (5) بطاقة Info
+      const info = document.getElementById('cf-last');
+      const box  = document.getElementById('cf-last-body');
+      const formURL = formUrlOf(token);
+      box.innerHTML = `
+        <div>
+          <div><b>تم حفظ المرتكز:</b> ${name}</div>
+          <div style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <span class="pill">Excel</span>
+            <a target="_blank" href="${url}">${url}</a>
+            <button class="btn" id="cf-copy-excel"><i class="fas fa-copy"></i> نسخ</button>
+          </div>
+          <div style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <span class="pill">Form</span>
+            <a target="_blank" href="${formURL}">${formURL}</a>
+            <button class="btn" id="cf-copy-form"><i class="fas fa-copy"></i> نسخ</button>
+          </div>
+        </div>`;
+      info.style.display='flex';
+      document.getElementById('cf-copy-excel').onclick=()=>{ navigator.clipboard.writeText(url); ok('تم نسخ رابط الإكسل'); };
+      document.getElementById('cf-copy-form').onclick=()=>{ navigator.clipboard.writeText(formURL); ok('تم نسخ رابط الفورمة'); };
+
+      document.getElementById('cf-name').value='';
+      document.getElementById('cf-url').value='';
+      document.getElementById('cf-pass').value='';
+
+      ok('تم حفظ الرابط وربطه بالمرتكز ✓');
+    };
+
+    // Recent added voters
+    const rrModal=document.getElementById('recent-ref-modal');
+    document.getElementById('open-recent-ref').onclick=()=>{ rebuildRecentRefFilters(); rebuildRecentRefList(); rrModal.classList.add('active'); };
+    document.getElementById('recent-ref-close').onclick=()=> rrModal.classList.remove('active');
+    document.getElementById('rr-apply').onclick=()=> rebuildRecentRefList();
+
+    function rebuildRecentRefFilters(){
+      const refs=new Set(); voters.forEach(v=>{ if(v.referrer_id && String(v.referrer_id).trim()!=="") refs.add(String(v.referrer_id)); });
+      const rr=document.getElementById('rr-ref'); const cur=rr.value; rr.innerHTML='<option value="">كل الأكواد</option>';
+      [...refs].sort().forEach(r=>{ const o=document.createElement('option'); o.value=r; o.textContent=r; rr.appendChild(o);});
+      if([...refs].includes(cur)) rr.value=cur;
+    }
+    function getDocDate(v){
+      if(v.ts) return new Date(v.ts);
+      if(v.created_at) return new Date(v.created_at);
+      if(v.created_at_client) return new Date(v.created_at_client);
+      return null;
+    }
+    function rebuildRecentRefList(){
+      const days=Math.max(1,Number((document.getElementById('rr-days').value||7)));
+      const ref=(document.getElementById('rr-ref').value||'');
+      const since=Date.now()-days*24*60*60*1000;
+      const arr=voters
+        .filter(v=> v.referrer_id && (!ref || v.referrer_id===ref) && (getDocDate(v)?.getTime()||0)>=since)
+        .sort((a,b)=>(getDocDate(b)?.getTime()||0)-(getDocDate(a)?.getTime()||0));
+      const body=document.getElementById('rr-body'); body.innerHTML='';
+      if(arr.length===0){ body.innerHTML='<tr><td colspan="9" style="text-align:center;color:#777">لا توجد سجلات</td></tr>'; return; }
+      arr.forEach(v=>{
+        const dt=getDocDate(v)?.toLocaleString('ar-IQ')||'—';
+        body.insertAdjacentHTML('beforeend',`
+          <tr data-id="${v.id}">
+            <td>${dt}</td><td>${v.name||''}</td><td>${v.id_number||''}</td><td>${v.region||''}</td><td>${v.phone||''}</td>
+            <td>${v.center||''}</td><td>${v.station||''}</td><td>${v.referrer_id||''}</td>
+            <td class="action-buttons">
+              <button class="action-btn view-btn"><i class="fas fa-id-card"></i></button>
+              <button class="action-btn edit-btn"><i class="fas fa-edit"></i></button>
+              <button class="action-btn delete-btn"><i class="fas fa-trash"></i></button>
+            </td>
+          </tr>`);
+      });
+      attachHandlers(body,'v');
+    }
+
+    // خريطة
+    const MAP_MID = "1xwYVQt7wswJRaXZi2Al7pDOyXDnPziE";
+    document.getElementById('open-map').onclick = ()=>{
+      document.getElementById('map-iframe').src=`https://www.google.com/maps/d/u/0/embed?mid=${MAP_MID}&ehbc=2E312F`;
+      document.getElementById('map-modal').classList.add('active');
+      document.getElementById('map-open-tab').href=`https://www.google.com/maps/d/edit?mid=${MAP_MID}&usp=sharing`;
+    };
+    document.getElementById('map-close').onclick = ()=>{
+      document.getElementById('map-modal').classList.remove('active');
+      document.getElementById('map-iframe').src='';
+    };
+
+    // Init
+    await loadAll();
+
+    let reloadTimer=null;
+    const scheduleReload = ()=>{ clearTimeout(reloadTimer); reloadTimer = setTimeout(loadAll, 500); };
+
+    (function subscribeRealtime(){
+      supabase.channel('realtime-voters')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'voters' }, scheduleReload)
+        .subscribe();
+      supabase.channel('realtime-coordinators')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'coordinators' }, scheduleReload)
+        .subscribe();
+      supabase.channel('realtime-observers')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'observers' }, scheduleReload)
+        .subscribe();
+      supabase.channel('realtime-center-files')
+        .on('postgres_changes', { event: '*', schema: 'public', table: CF.table }, scheduleReload)
+        .subscribe();
+    })();
+
+    tv.click(); updateDailyProgress();
+  </script>
+
+</body>
+</html>
+```
